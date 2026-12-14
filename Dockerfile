@@ -11,7 +11,7 @@ RUN dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-musl-x64 \
         -p:PublishSingleFile=true -p:PublishTrimmed=true -o /app
 
 # SqlClient requires non-invariant globalization; the extra image supplies ICU.
-FROM mcr.microsoft.com/dotnet/runtime-deps:11.0.0-alpine3.24-extra-amd64@sha256:f8a5a280f1b741cfc311308fc5968579797008470248489fcc3bdf9e789f1e1c
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0.1-alpine3.24-extra-amd64@sha256:2a8693dd9fd0250b1e6b59fcbad20c6b018ad9865a512975a05809310fc30786
 LABEL maintainer="codegiveness" \
       source="https://github.com/codegiveness/mssql-mcp"
 WORKDIR /app
