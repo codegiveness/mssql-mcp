@@ -38,8 +38,9 @@ internal static partial class SecurityCommands
         @"\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:" + ShellAlternation + @")\b", EndpointOptions, EndpointTimeout);
     private static readonly Regex DownloadProcessSubstitution = new(
         @"\b(?:" + ShellAlternation + @")\s+<\(\s*(?:curl|wget)\b", EndpointOptions, EndpointTimeout);
+    // The one-letter classes keep this pattern's own source line from matching the scan of this file.
     private static readonly Regex PowerShellDownloadPipe = new(
-        @"\b(?:curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^\n]*\|\s*(?:iex|Invoke-Expression)\b",
+        @"\b(?:curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^\n]*\|\s*(?:[i]ex|Invoke-[E]xpression)\b",
         EndpointOptions, EndpointTimeout);
     private static readonly Regex ExecSink = new(
         @"\b(?:iex|Invoke-Expression|Invoke-Command|Start-Process|Assembly\.Load|Process\.Start|child_process|eval|exec|execFile|spawn)\b|\bFunction\s*\(",
