@@ -98,6 +98,14 @@ internal static partial class SecurityCommands
         File.Copy(metadata, Path.Join(reports, "database-metadata.json"), overwrite: true);
     }
 
+    // A reviewed Trivy exception file is honored only when it sits beside the scanned lock, so other
+    // dependency, image and SBOM scans never inherit it.
+    internal static string TrivyIgnoreFile(string lockPath)
+    {
+        var ignoreFile = Path.Join(Path.GetDirectoryName(Path.GetFullPath(lockPath)), ".trivyignore");
+        return File.Exists(ignoreFile) ? ignoreFile : "";
+    }
+
     private static async Task<bool> VulnerabilityAuditAsync(string root, string kind, string target, string reports)
     {
         string[] targets;
@@ -129,7 +137,8 @@ internal static partial class SecurityCommands
             var name = kind is "image" or "dependencies" ? kind : $"sbom-{index}-{Path.GetFileNameWithoutExtension(item)}";
             var report = Path.Join(reports, name + ".json");
             File.Delete(report);
-            var command = new List<string> { kind == "dependencies" ? "fs" : kind, "--config", "", "--ignorefile", "",
+            var ignoreFile = kind == "dependencies" ? TrivyIgnoreFile(item) : "";
+            var command = new List<string> { kind == "dependencies" ? "fs" : kind, "--config", "", "--ignorefile", ignoreFile,
                 "--cache-dir", cache.Path, "--timeout", "10m", "--scanners", "vuln", "--pkg-types", "os,library",
                 "--severity", "HIGH,CRITICAL", "--ignore-unfixed=false", "--exit-code", "23", "--format", "json", "--output", report,
                 "--no-progress", "--disable-telemetry", "--skip-version-check", "--list-all-pkgs" };
@@ -168,26 +177,31 @@ internal static partial class SecurityCommands
 
     private static async Task<int> ScanAsync(string root, string[] args)
     {
-        if (args.Length == 0) throw new SecurityPolicyException("Usage: security-scan <secrets|workflows|image|sbom|dependencies|verify-detectors> [target] [--reports path]");
+        if (args.Length == 0) throw new SecurityPolicyException("Usage: security-scan <secrets|workflows|image|sbom|dependencies|endpoints|verify-detectors> [target] [--reports path] [--history]");
         var mode = args[0];
-        if (mode is not ("secrets" or "workflows" or "image" or "sbom" or "dependencies" or "verify-detectors"))
+        if (mode is not ("secrets" or "workflows" or "image" or "sbom" or "dependencies" or "endpoints" or "verify-detectors"))
             throw new SecurityPolicyException("Unknown security scan mode");
         string? target = null;
+        var history = false;
         var reports = Path.Join(root, "artifacts/security");
         for (var index = 1; index < args.Length; index++)
         {
             if (args[index] == "--reports" && index + 1 < args.Length) reports = args[++index];
+            else if (args[index] == "--history") history = true;
             else if (!args[index].StartsWith('-') && target is null) target = args[index];
             else throw new SecurityPolicyException("Invalid security scan arguments");
         }
         if (mode is "image" or "sbom" or "dependencies" && target is null)
             throw new SecurityPolicyException("image requires a built Docker tag; sbom a directory; dependencies an npm lock file");
+        if (mode == "endpoints" && target is not null) throw new SecurityPolicyException("endpoints takes no target");
+        if (history && mode != "endpoints") throw new SecurityPolicyException("--history is only valid for endpoints");
         reports = Path.GetFullPath(reports);
         Directory.CreateDirectory(reports);
         var failed = mode switch
         {
             "secrets" => (await ScanSecretsAsync(root, root, Path.Join(reports, "gitleaks.json"))).Failed,
             "workflows" => await WorkflowAuditAsync(root, reports),
+            "endpoints" => await EndpointAuditAsync(root, reports, history),
             "verify-detectors" => await VerifyDetectorsAsync(root, reports),
             _ => await VulnerabilityAuditAsync(root, mode, target!, reports)
         };

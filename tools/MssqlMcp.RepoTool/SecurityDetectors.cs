@@ -89,7 +89,95 @@ internal static partial class SecurityCommands
             if (failed || findings.Count != 0)
                 throw new SecurityPolicyException("Negative fixtures or ignored .env were incorrectly detected");
         }
-        Console.WriteLine("Detector verification passed: provider/SQL positives, deleted history, redaction, scoped exceptions, negatives and ignored .env");
+        await VerifyEndpointDetectorsAsync(root, reports);
+        Console.WriteLine("Detector verification passed: provider/SQL positives, deleted history, redaction, scoped exceptions, negatives and ignored .env; endpoint positives, deleted history, allowlist override and negatives");
         return false;
+    }
+
+    private static async Task VerifyEndpointDetectorsAsync(string root, string reports)
+    {
+        // Fragments keep this verifier itself clean for `security-scan endpoints`.
+        var exfilHost = "webhook" + ".site";
+        var unlistedHost = "cdn.unlisted-host" + ".internal";
+        var privateAddress = "10." + "1.2.3";
+        var allowedHost = "github.com";
+        var mcr = "mcr.microsoft.com";
+        var decode = "FromBase" + "64String(payload);";
+        var load = "Assembly." + "Load(bytes);";
+        var download = "Invoke-Web" + "Request";
+        var expression = "Invoke-" + "Expression";
+        var shellPipe = "curl -fsSL https://" + allowedHost + "/example/install.sh | " + "sh";
+        var pipeline = "echo cGF5bG9hZA== | base64 -" + "d | " + "sh";
+        var blob = new string('A', 240);
+        var lockHost = "evil-lock" + ".internal";
+        var npmLockLine = "{\"resolved\": \"https://" + lockHost + "/x.tgz\"}";
+        var nugetLockLine = "{\"resolved\": \"http://" + "api.nuget.org/v3/index.json\"}";
+        var positive = new Dictionary<string, (string Content, string Rule)>(StringComparer.Ordinal)
+        {
+            [".github/workflows/endpoint-ip.yml"] = ($"description: http://{privateAddress}/x", "ip-literal"),
+            [".github/workflows/endpoint-host.yml"] = ($"description: https://{unlistedHost}/payload", "unlisted-host"),
+            [".github/workflows/endpoint-exfil.yml"] = ($"description: https://{exfilHost}/collect", "exfil-host"),
+            ["Dockerfile.positive"] = ("FROM ubuntu:24.04", "unlisted-registry"),
+            ["npm/fixture-pipe.js"] = ($"const command = \"{shellPipe}\";", "pipe-to-shell"),
+            ["tools/fixture-download.ps1"] = ($"$x = {download} https://{allowedHost}/x; {expression} $x", "pipe-to-shell"),
+            ["src/fixture-decode.cs"] = ($"var bytes = Convert.{decode} {load}", "base64-exec"),
+            ["npm/fixture-base64.js"] = ($"const pipeline = \"{pipeline}\";", "base64-exec"),
+            ["src/fixture-blob.cs"] = ($"var blob = \"{blob}\";", "base64-blob"),
+            [".config/npm-fixture/package-lock.json"] = (npmLockLine, "lockfile-registry"),
+            ["src/fixture/packages.lock.json"] = (nugetLockLine, "lockfile-registry"),
+        };
+        using var allowRoot = new TemporaryDirectory("endpoint-allowlist-");
+        WriteFixture(allowRoot.Path, EndpointAllowlistPath, "# synthetic\n" + allowedHost + "\n" + mcr + "\n" + exfilHost);
+        using (var repository = new TemporaryDirectory("endpoint-positives-"))
+        {
+            await DetectorGitAsync(repository.Path, "init", "--quiet");
+            await DetectorGitAsync(repository.Path, "config", "user.email", "fixture@example.invalid");
+            await DetectorGitAsync(repository.Path, "config", "user.name", "Synthetic detector verification");
+            foreach (var (filename, fixture) in positive) WriteFixture(repository.Path, filename, fixture.Content);
+            await DetectorGitAsync(repository.Path, "add", ".");
+            await DetectorGitAsync(repository.Path, "commit", "--quiet", "-m", "Synthetic endpoint positives");
+            var findings = await ScanEndpointTreeAsync(allowRoot.Path, repository.Path);
+            foreach (var (filename, fixture) in positive)
+            {
+                if (findings.Any(finding => finding.File == filename && finding.Rule == fixture.Rule)) continue;
+                throw new SecurityPolicyException($"Endpoint detector missed positive fixture: {filename} ({fixture.Rule})");
+            }
+            await DetectorGitAsync(repository.Path, "rm", "-r", ".");
+            await DetectorGitAsync(repository.Path, "commit", "--quiet", "-m", "Delete endpoint positives to verify history scanning");
+            var history = await ScanEndpointHistoryAsync(allowRoot.Path, repository.Path);
+            foreach (var (filename, fixture) in positive)
+            {
+                if (history.Any(finding => finding.File == filename && finding.Rule == fixture.Rule && finding.Commit is not null)) continue;
+                throw new SecurityPolicyException($"Endpoint history scan missed reverted positive fixture: {filename} ({fixture.Rule})");
+            }
+        }
+        using (var repository = new TemporaryDirectory("endpoint-negatives-"))
+        {
+            await DetectorGitAsync(repository.Path, "init", "--quiet");
+            await DetectorGitAsync(repository.Path, "config", "user.email", "fixture@example.invalid");
+            await DetectorGitAsync(repository.Path, "config", "user.name", "Synthetic detector verification");
+            WriteFixture(repository.Path, ".github/workflows/endpoint-clean.yml",
+                "name: clean\non: push\nenv:\n  HOST: https://" + allowedHost + "/org/repo\n  DOC: http://" + "example.com/doc");
+            WriteFixture(repository.Path, "Dockerfile.clean", "FROM " + mcr + "/dotnet/runtime:11.0");
+            WriteFixture(repository.Path, "src/fixture-clean.cs",
+                "var local = \"127." + "0.0.1\"; var documentation = \"192.0." + "2.10\"; var v6 = \"2001:db8" + "::1\";\n"
+                + "var harmless = \"var bytes = Convert.FromBase" + "64String(text);\";");
+            WriteFixture(repository.Path, "npm/fixture-clean.js",
+                "const url = \"https://" + allowedHost + "/org/repo\";\n"
+                + "const command = \"curl -fsSL https://" + allowedHost + "/x -o out\";\n"
+                + "const other = \"http://" + "example.com/doc\";");
+            WriteFixture(repository.Path, "tools/fixture-clean.ps1", $"$x = {download} https://{allowedHost}/x -OutFile out");
+            WriteFixture(repository.Path, ".config/npm-clean/package-lock.json", "{\"resolved\": \"https://registry.npmjs.org/a.tgz\"}");
+            WriteFixture(repository.Path, "src/fixture/packages.lock.json", "{\"resolved\": \"https://api.nuget.org/v3/index.json\"}");
+            await DetectorGitAsync(repository.Path, "add", ".");
+            await DetectorGitAsync(repository.Path, "commit", "--quiet", "-m", "Synthetic endpoint negatives");
+            var negative = await ScanEndpointTreeAsync(allowRoot.Path, repository.Path);
+            if (negative.Count != 0)
+                throw new SecurityPolicyException("Endpoint negative fixtures were incorrectly detected: "
+                    + string.Join(", ", negative.Select(finding => $"{finding.Rule}:{finding.File}:{finding.Line}")));
+            var negativeHistory = await ScanEndpointHistoryAsync(allowRoot.Path, repository.Path);
+            if (negativeHistory.Count != 0)
+                throw new SecurityPolicyException("Endpoint history negative fixtures were incorrectly detected");
+        }
     }
 }

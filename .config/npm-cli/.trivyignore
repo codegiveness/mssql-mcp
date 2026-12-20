@@ -1,0 +1,26 @@
+# Reviewed, time-boxed exception for npm 12.2.3's pinned tar 7.5.24 (ADR-0028).
+# Remove when pacote ships tar 8 (npm/pacote#561 merged) and the runtime lock moves to tar >= 8.0.2.
+# Honored only when scanning this directory's package-lock.json. The runtime only creates tarballs
+# (npm pack, npm stage publish) and extracts self-built local tarballs; runtime installs use
+# sha512-pinned registry tarballs with --ignore-scripts.
+CVE-2026-140118 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140119 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140229 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140230 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140231 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140234 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140235 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140236 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140238 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140239 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140240 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140241 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140244 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140245 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140246 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140247 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140248 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140249 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140250 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140251 exp:2027-02-28 # tar create only; no untrusted archive extraction
+CVE-2026-140252 exp:2027-02-28 # tar create only; no untrusted archive extraction

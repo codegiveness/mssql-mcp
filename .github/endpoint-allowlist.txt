@@ -1,0 +1,18 @@
+# Reviewed network endpoints for `security-scan endpoints` (docs/security-posture.md).
+# One exact host or IP literal per line; subdomains are not implied. Adding a host
+# needs a maintainer review of why build, workflow or shipped code must reach it.
+# Paste, tunnel, webhook-capture and out-of-band hosts stay flagged even if listed.
+# RFC 2606/6761 names (example.com/.net/.org, *.example, *.invalid, *.test,
+# localhost) and loopback/documentation addresses are exempt without an entry.
+
+github.com                           # repository, release downloads, pinned tool installers, attestation identity
+codeload.github.com                  # npm CLI source archive at a pinned commit (SecurityInstallers)
+raw.githubusercontent.com            # runtime checks; npm shim redirect allowlist tests
+objects.githubusercontent.com        # npm shim redirect allowlist tests (GitHub release asset CDN)
+github-releases.githubusercontent.com # npm shim redirect allowlist tests (GitHub release asset CDN)
+docs.github.com                      # CODEOWNERS documentation link
+api.nuget.org                        # NuGet publishing source
+registry.npmjs.org                   # npm publishing registry
+mcr.microsoft.com                    # digest-pinned .NET and SQL Server container images
+learn.microsoft.com                  # SQL Server error documentation link in tool errors
+schemas.microsoft.com                # SHOWPLAN XML namespace (identifier, never fetched)

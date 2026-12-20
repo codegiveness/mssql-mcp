@@ -61,7 +61,7 @@ internal static partial class SecurityCommands
     private static readonly (string Package, string Upstream, string Runtime)[] NpmReviewedOverrides =
     [
         ("glob", "^13.0.6", "^14.0.6"),
-        ("minimatch", "^10.2.5", "^11.0.9")
+        ("minimatch", "^10.2.5", "^11.0.10")
     ];
 
     internal static void ValidateNpmManifest(JsonObject upstream, JsonObject manifest)
