@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.3](https://github.com/codegiveness/mssql-mcp/compare/v0.6.2...v0.6.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **deps:** supply-chain-safe dependency refresh and endpoint injection scan ([#216](https://github.com/codegiveness/mssql-mcp/issues/216)) ([265393f](https://github.com/codegiveness/mssql-mcp/commit/265393fca28971b7f932e8fb83a58d040a6f37af))
+
 ## [0.6.2](https://github.com/codegiveness/mssql-mcp/compare/v0.6.1...v0.6.2) (2026-11-19)
 
 
