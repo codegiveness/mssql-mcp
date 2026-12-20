@@ -48,6 +48,19 @@ jobs:
             artifacts/security/detectors/*.json
           retention-days: 14
           if-no-files-found: error
+      - name: Scan tracked build surface for unlisted endpoints and injection patterns
+        run: dotnet run --project tools/MssqlMcp.RepoTool --no-restore -- security-scan endpoints --reports artifacts/security/endpoints
+      - name: Scan all committed Git history for reverted endpoint or injection additions (report-only)
+        if: ${{ !cancelled() }}
+        run: dotnet run --project tools/MssqlMcp.RepoTool --no-restore -- security-scan endpoints --history --reports artifacts/security/endpoints
+      - name: Preserve endpoint scan reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-endpoints
+          path: artifacts/security/endpoints/*.json
+          retention-days: 14
+          if-no-files-found: error
 
   workflow-audit:
     name: workflow-audit
