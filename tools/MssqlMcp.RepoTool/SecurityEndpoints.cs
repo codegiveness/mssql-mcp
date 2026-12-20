@@ -165,14 +165,12 @@ internal static partial class SecurityCommands
         foreach (Match match in ExfilHost.Matches(text))
             Add("exfil-host", match.Value.TrimEnd('.'));
 
-        foreach (var host in UrlPattern.Matches(text).Select(match => match.Groups[1].Value.Trim('[', ']').TrimEnd('.')))
-        {
-            if (host.Length == 0) continue;
-            if (TryGetAddress(host, out _)) continue;
-            if (!host.Contains('.', StringComparison.Ordinal)) continue;
-            if (IsExemptHost(host) || ExfilHost.IsMatch(host)) continue;
-            if (!allowlist.Contains(host)) Add("unlisted-host", host);
-        }
+        var unlistedHosts = UrlPattern.Matches(text)
+            .Select(match => match.Groups[1].Value.Trim('[', ']').TrimEnd('.'))
+            .Where(host => host.Contains('.', StringComparison.Ordinal) && !TryGetAddress(host, out _)
+                && !IsExemptHost(host) && !ExfilHost.IsMatch(host) && !allowlist.Contains(host));
+        foreach (var host in unlistedHosts)
+            Add("unlisted-host", host);
 
         if (DownloadPipe.IsMatch(text)) Add("pipe-to-shell", "download|shell");
         if (DownloadProcessSubstitution.IsMatch(text)) Add("pipe-to-shell", "download<shell");
@@ -189,12 +187,12 @@ internal static partial class SecurityCommands
         {
             foreach (var address in IPv4.Matches(text).Select(match => match.Value).Where(address => !IsExemptAddress(address)))
                 Add("ip-literal", address);
-            foreach (var address in IPv6.Matches(text).Select(match => match.Value.Trim('[', ']')))
-            {
-                if (!IPAddress.TryParse(address, out var parsed) || parsed.AddressFamily != AddressFamily.InterNetworkV6) continue;
-                if (IsExemptAddressV6(parsed)) continue;
+            var addressesV6 = IPv6.Matches(text)
+                .Select(match => match.Value.Trim('[', ']'))
+                .Where(address => IPAddress.TryParse(address, out var parsed)
+                    && parsed.AddressFamily == AddressFamily.InterNetworkV6 && !IsExemptAddressV6(parsed));
+            foreach (var address in addressesV6)
                 Add("ip-literal", address);
-            }
         }
 
         if (IsDockerfilePath(path) || path.StartsWith(".github/workflows/", StringComparison.Ordinal))
@@ -202,11 +200,12 @@ internal static partial class SecurityCommands
             var matches = IsDockerfilePath(path)
                 ? DockerFrom.Matches(text).Cast<Match>()
                 : WorkflowImage.Matches(text).Cast<Match>().Concat(DockerUri.Matches(text).Cast<Match>());
-            foreach (var registry in matches.Select(match => ReferenceRegistry(match.Groups[1].Value)))
-            {
-                if (registry is null || IsExemptHost(registry)) continue;
-                if (!allowlist.Contains(registry)) Add("unlisted-registry", registry);
-            }
+            var unlistedRegistries = matches
+                .Select(match => ReferenceRegistry(match.Groups[1].Value))
+                .OfType<string>()
+                .Where(registry => !IsExemptHost(registry) && !allowlist.Contains(registry));
+            foreach (var registry in unlistedRegistries)
+                Add("unlisted-registry", registry);
         }
 
         return findings;
