@@ -88,12 +88,12 @@ internal static partial class SecurityCommands
         var path = Path.Join(root, EndpointAllowlistPath);
         if (!File.Exists(path)) throw new SecurityPolicyException($"Missing reviewed allowlist: {EndpointAllowlistPath}");
         var hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var raw in File.ReadLines(path))
+        var entries = File.ReadLines(path)
+            .Select(raw => raw.Trim())
+            .Select(line => line.IndexOf(" #", StringComparison.Ordinal) is var comment and >= 0 ? line[..comment].TrimEnd() : line)
+            .Where(line => line.Length != 0 && !line.StartsWith('#'));
+        foreach (var line in entries)
         {
-            var line = raw.Trim();
-            var comment = line.IndexOf(" #", StringComparison.Ordinal);
-            if (comment >= 0) line = line[..comment].TrimEnd();
-            if (line.Length == 0 || line.StartsWith('#')) continue;
             if (!AllowlistEntry.IsMatch(line)) throw new SecurityPolicyException($"Invalid allowlist entry: {line}");
             hosts.Add(line);
         }
@@ -138,9 +138,9 @@ internal static partial class SecurityCommands
         var matches = npm
             ? LockResolved.Matches(text).Cast<Match>().Select(match => match.Groups[1].Value)
             : LockUrl.Matches(text).Cast<Match>().Select(match => match.Value);
-        foreach (var value in matches)
+        var uris = matches.Select(value => Uri.TryCreate(value, UriKind.Absolute, out var parsed) ? parsed : null).OfType<Uri>();
+        foreach (var uri in uris)
         {
-            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) continue;
             var host = uri.Host;
             var expected = npm ? "registry.npmjs.org" : "api.nuget.org";
             if (uri.Scheme == Uri.UriSchemeHttps && string.Equals(host, expected, StringComparison.OrdinalIgnoreCase)) continue;
@@ -165,9 +165,8 @@ internal static partial class SecurityCommands
         foreach (Match match in ExfilHost.Matches(text))
             Add("exfil-host", match.Value.TrimEnd('.'));
 
-        foreach (Match match in UrlPattern.Matches(text))
+        foreach (var host in UrlPattern.Matches(text).Select(match => match.Groups[1].Value.Trim('[', ']').TrimEnd('.')))
         {
-            var host = match.Groups[1].Value.Trim('[', ']').TrimEnd('.');
             if (host.Length == 0) continue;
             if (TryGetAddress(host, out _)) continue;
             if (!host.Contains('.', StringComparison.Ordinal)) continue;
@@ -188,14 +187,10 @@ internal static partial class SecurityCommands
 
         if (includeAddresses)
         {
-            foreach (Match match in IPv4.Matches(text))
+            foreach (var address in IPv4.Matches(text).Select(match => match.Value).Where(address => !IsExemptAddress(address)))
+                Add("ip-literal", address);
+            foreach (var address in IPv6.Matches(text).Select(match => match.Value.Trim('[', ']')))
             {
-                if (IsExemptAddress(match.Value)) continue;
-                Add("ip-literal", match.Value);
-            }
-            foreach (Match match in IPv6.Matches(text))
-            {
-                var address = match.Value.Trim('[', ']');
                 if (!IPAddress.TryParse(address, out var parsed) || parsed.AddressFamily != AddressFamily.InterNetworkV6) continue;
                 if (IsExemptAddressV6(parsed)) continue;
                 Add("ip-literal", address);
@@ -207,9 +202,8 @@ internal static partial class SecurityCommands
             var matches = IsDockerfilePath(path)
                 ? DockerFrom.Matches(text).Cast<Match>()
                 : WorkflowImage.Matches(text).Cast<Match>().Concat(DockerUri.Matches(text).Cast<Match>());
-            foreach (Match match in matches)
+            foreach (var registry in matches.Select(match => ReferenceRegistry(match.Groups[1].Value)))
             {
-                var registry = ReferenceRegistry(match.Groups[1].Value);
                 if (registry is null || IsExemptHost(registry)) continue;
                 if (!allowlist.Contains(registry)) Add("unlisted-registry", registry);
             }
@@ -252,11 +246,11 @@ internal static partial class SecurityCommands
     {
         if (!DottedAddress.IsMatch(address) || !IPAddress.TryParse(address, out var parsed)) return false;
         var bytes = parsed.GetAddressBytes();
-        return bytes[0] is 0 or 127
-            || bytes[0] == 192 && bytes[1] == 0 && bytes[2] == 2
-            || bytes[0] == 198 && bytes[1] == 51 && bytes[2] == 100
-            || bytes[0] == 203 && bytes[1] == 0 && bytes[2] == 113;
+        return bytes[0] is 0 or 127 || DocumentationPrefixes.Any(prefix => bytes.AsSpan(0, 3).SequenceEqual(prefix));
     }
+
+    // RFC 5737 documentation ranges: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24.
+    private static readonly byte[][] DocumentationPrefixes = [[192, 0, 2], [198, 51, 100], [203, 0, 113]];
 
     private static bool IsExemptAddressV6(IPAddress parsed)
     {
@@ -302,9 +296,8 @@ internal static partial class SecurityCommands
         string? path = null;
         var lineNumber = 0;
         var inHunk = false;
-        foreach (var raw in log.StandardOutput.Split('\n'))
+        foreach (var text in log.StandardOutput.Split('\n').Select(raw => raw.TrimEnd('\r')))
         {
-            var text = raw.TrimEnd('\r');
             if (text.StartsWith('\0'))
             {
                 var parts = text[1..].Split(' ', 2);
