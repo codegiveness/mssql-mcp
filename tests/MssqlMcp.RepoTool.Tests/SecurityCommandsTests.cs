@@ -210,10 +210,22 @@ public sealed class SecurityCommandsTests
         Assert.Equal(metadata, File.ReadAllText(Path.Join(reports.Path, "database-metadata.json")));
     }
 
+    [Fact]
+    public void TrivyIgnoreFileIsScopedToTheScannedLockDirectory()
+    {
+        using var directory = new TestDirectory();
+        var lockPath = Path.Join(directory.Path, "package-lock.json");
+        File.WriteAllText(lockPath, "{}");
+        Assert.Equal("", SecurityCommands.TrivyIgnoreFile(lockPath));
+        var ignore = Path.Join(directory.Path, ".trivyignore");
+        File.WriteAllText(ignore, "CVE-2026-140118 exp:2027-02-28\n");
+        Assert.Equal(ignore, SecurityCommands.TrivyIgnoreFile(lockPath));
+    }
+
     private static (JsonObject Upstream, JsonObject Manifest) NpmManifests()
     {
         var upstream = JsonNode.Parse("{\"name\":\"npm\",\"version\":\"12.2.0\",\"engines\":{\"node\":\">=26\"},\"dependencies\":{\"glob\":\"^13.0.6\",\"minimatch\":\"^10.2.5\",\"tar\":\"^7.5.22\"}}")!.AsObject();
-        var manifest = JsonNode.Parse("{\"version\":\"12.2.0\",\"engines\":{\"node\":\">=26\"},\"dependencies\":{\"glob\":\"^14.0.6\",\"minimatch\":\"^11.0.9\",\"tar\":\"^7.5.22\"},\"overrides\":{\"glob\":\"$glob\",\"minimatch\":\"$minimatch\"}}")!.AsObject();
+        var manifest = JsonNode.Parse("{\"version\":\"12.2.0\",\"engines\":{\"node\":\">=26\"},\"dependencies\":{\"glob\":\"^14.0.6\",\"minimatch\":\"^11.0.10\",\"tar\":\"^7.5.22\"},\"overrides\":{\"glob\":\"$glob\",\"minimatch\":\"$minimatch\"}}")!.AsObject();
         return (upstream, manifest);
     }
 

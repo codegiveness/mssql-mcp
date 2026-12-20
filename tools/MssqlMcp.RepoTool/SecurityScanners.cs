@@ -98,6 +98,14 @@ internal static partial class SecurityCommands
         File.Copy(metadata, Path.Join(reports, "database-metadata.json"), overwrite: true);
     }
 
+    // A reviewed Trivy exception file is honored only when it sits beside the scanned lock, so other
+    // dependency, image and SBOM scans never inherit it.
+    internal static string TrivyIgnoreFile(string lockPath)
+    {
+        var ignoreFile = Path.Join(Path.GetDirectoryName(Path.GetFullPath(lockPath)), ".trivyignore");
+        return File.Exists(ignoreFile) ? ignoreFile : "";
+    }
+
     private static async Task<bool> VulnerabilityAuditAsync(string root, string kind, string target, string reports)
     {
         string[] targets;
@@ -129,7 +137,8 @@ internal static partial class SecurityCommands
             var name = kind is "image" or "dependencies" ? kind : $"sbom-{index}-{Path.GetFileNameWithoutExtension(item)}";
             var report = Path.Join(reports, name + ".json");
             File.Delete(report);
-            var command = new List<string> { kind == "dependencies" ? "fs" : kind, "--config", "", "--ignorefile", "",
+            var ignoreFile = kind == "dependencies" ? TrivyIgnoreFile(item) : "";
+            var command = new List<string> { kind == "dependencies" ? "fs" : kind, "--config", "", "--ignorefile", ignoreFile,
                 "--cache-dir", cache.Path, "--timeout", "10m", "--scanners", "vuln", "--pkg-types", "os,library",
                 "--severity", "HIGH,CRITICAL", "--ignore-unfixed=false", "--exit-code", "23", "--format", "json", "--output", report,
                 "--no-progress", "--disable-telemetry", "--skip-version-check", "--list-all-pkgs" };
