@@ -843,7 +843,7 @@ See [SECURITY.md](./SECURITY.md). Do not open a public issue for security vulner
 
 ### Prerequisites
 
-- [.NET SDK 11.0.100](https://dotnet.microsoft.com/download/dotnet/11.0), pinned by `global.json`; stable patch roll-forward only, no previews
+- [.NET SDK 11.0.101](https://dotnet.microsoft.com/download/dotnet/11.0), pinned by `global.json`; stable patch roll-forward only, no previews
 - Git
 - (Optional) Docker — for integration tests against SQL Server
 - Node 24 LTS or a compatible current release — for the locked Inspector/coverage tooling; the npm distribution shim itself supports Node 18+
@@ -896,7 +896,7 @@ Version consistency includes the main npm package's optional dependencies **and 
 ### .NET baseline and tooling boundaries
 
 The server, SQL execution, Guard, configuration, logging, and serialization run in
-C# 15 on `net11.0`. SDK 11.0.100 / runtime 11.0.0 are the latest stable .NET 11
+C# 15 on `net11.0`. SDK 11.0.101 / runtime 11.0.1 are the latest stable .NET 11
 releases verified against [Microsoft's release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json).
 Package versions are centralized in `Directory.Packages.props`; committed lockfiles
 cover portable builds and all six publish profiles. CI reads the same `global.json`,
