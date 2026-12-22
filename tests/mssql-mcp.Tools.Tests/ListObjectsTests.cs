@@ -65,7 +65,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(5), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.ListObjects(null, null, null, null, CancellationToken.None);
+        CallToolResult result = await tools.ListObjects(null, null, null, null, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -82,7 +82,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1000), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.ListObjects(null, null, null, limit: 1000, CancellationToken.None);
+        CallToolResult result = await tools.ListObjects(null, null, null, limit: 1000, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -103,7 +103,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(s => capturedSql = s), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, null, "TABLE", null, CancellationToken.None);
+        await tools.ListObjects(null, null, "TABLE", null, ct: CancellationToken.None);
 
         Assert.NotNull(capturedSql);
         Assert.Contains("type='U'", capturedSql, StringComparison.Ordinal);
@@ -117,7 +117,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(s => capturedSql = s), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, null, "VIEW", null, CancellationToken.None);
+        await tools.ListObjects(null, null, "VIEW", null, ct: CancellationToken.None);
 
         Assert.NotNull(capturedSql);
         Assert.Contains("type='V'", capturedSql, StringComparison.Ordinal);
@@ -131,7 +131,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(s => capturedSql = s), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, null, "PROCEDURE", null, CancellationToken.None);
+        await tools.ListObjects(null, null, "PROCEDURE", null, ct: CancellationToken.None);
 
         Assert.NotNull(capturedSql);
         Assert.Contains("type IN ('P','PC')", capturedSql, StringComparison.Ordinal);
@@ -145,7 +145,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(s => capturedSql = s), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, null, "FUNCTION", null, CancellationToken.None);
+        await tools.ListObjects(null, null, "FUNCTION", null, ct: CancellationToken.None);
 
         Assert.NotNull(capturedSql);
         Assert.Contains("type IN ('FN','IF','TF','FS','FT')", capturedSql, StringComparison.Ordinal);
@@ -159,7 +159,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(s => capturedSql = s), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, null, null, limit: 99999, CancellationToken.None);
+        await tools.ListObjects(null, null, null, limit: 99999, ct: CancellationToken.None);
 
         Assert.NotNull(capturedSql);
         Assert.Contains("TOP (@limit)", capturedSql, StringComparison.Ordinal);
@@ -173,7 +173,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, null, null, limit: -5, CancellationToken.None);
+        await tools.ListObjects(null, null, null, limit: -5, ct: CancellationToken.None);
 
         await executor.Received(1).ExecuteQueryAsync(Arg.Any<string>(), Arg.Is<IReadOnlyDictionary<string, object>?>(p => p != null && Convert.ToInt32(p["limit"], CultureInfo.InvariantCulture) == 1), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
@@ -185,7 +185,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, null, null, null, CancellationToken.None);
+        await tools.ListObjects(null, null, null, null, ct: CancellationToken.None);
 
         await executor.Received(1).ExecuteQueryAsync(Arg.Any<string>(), Arg.Is<IReadOnlyDictionary<string, object>?>(p => p != null && Convert.ToInt32(p["limit"], CultureInfo.InvariantCulture) == 1000), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
@@ -198,7 +198,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(s => capturedSql = s), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, null, null, null, CancellationToken.None);
+        await tools.ListObjects(null, null, null, null, ct: CancellationToken.None);
 
         Assert.NotNull(capturedSql);
         Assert.Contains("is_ms_shipped=0", capturedSql, StringComparison.Ordinal);
@@ -213,10 +213,10 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(s => capturedSql = s), Arg.Do<IReadOnlyDictionary<string, object>?>(p => capturedParams = p), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects(null, schema: "dbo", null, null, CancellationToken.None);
+        await tools.ListObjects(null, schema: "dbo", null, null, ct: CancellationToken.None);
 
         Assert.NotNull(capturedSql);
-        Assert.Contains("schema_id=SCHEMA_ID(@schema)", capturedSql, StringComparison.Ordinal);
+        Assert.Contains("s.name=@schema", capturedSql, StringComparison.Ordinal);
         Assert.NotNull(capturedParams);
         Assert.Equal("dbo", capturedParams["schema"]);
     }
@@ -230,7 +230,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ValidDbRow(), false), new SqlQueryResult(FakeObjects(1), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.ListObjects("AppDb", null, null, null, CancellationToken.None);
+        await tools.ListObjects("AppDb", null, null, null, ct: CancellationToken.None);
 
         await executor.Received(1).ExecuteQueryAsync(Arg.Is<string>(s => s != null && s.Contains("[AppDb].sys.objects", StringComparison.Ordinal)), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
@@ -242,7 +242,7 @@ public class ListObjectsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.ListObjects("MissingDb", null, null, null, CancellationToken.None);
+        CallToolResult result = await tools.ListObjects("MissingDb", null, null, null, ct: CancellationToken.None);
 
         Assert.True(result.IsError ?? false);
         string json = GetJson(result);

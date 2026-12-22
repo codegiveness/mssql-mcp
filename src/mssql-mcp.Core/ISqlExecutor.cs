@@ -1,3 +1,5 @@
+using Microsoft.Data.SqlClient;
+
 namespace mssql_mcp.Core;
 
 /// <summary>
@@ -51,4 +53,11 @@ public interface ISqlExecutor
     /// <param name="maxResultBytes">Positive raw XML UTF-8 limit; zero for unlimited raw XML or summary processing.</param>
     /// <param name="ct">Cancellation token.</param>
     Task<string> ExecuteShowPlanXmlAsync(string sql, long maxResultBytes, CancellationToken ct);
+
+    /// <summary>
+    /// After <paramref name="failure"/> reports a wrong column (207) or object (208) name in the caller's own
+    /// <paramref name="sql"/>, looks up the real names (ADR-0010). Returns null when there is nothing certain to add.
+    /// Never throws and takes at most about 1.5 seconds, so it cannot replace or long delay the original error.
+    /// </summary>
+    Task<NameSuggestions?> FindNameSuggestionsAsync(SqlException failure, string sql, CancellationToken ct);
 }

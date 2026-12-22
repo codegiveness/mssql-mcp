@@ -257,7 +257,7 @@ public class ErrorHandlingTests
         MssqlMcpOptions opts = RestrictedOptions();
         DatabaseTools tools = new(executor, Options.Create(opts), NullLogger<DatabaseTools>.Instance);
 
-        CallToolResult result = await tools.GetObjectDetails(database: null, schema: "dbo", name: "Orders", type: "TABLE", CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(database: null, schema: "dbo", name: "Orders", type: "TABLE", ct: CancellationToken.None);
 
         Assert.True(result.IsError ?? false);
         using JsonDocument doc = JsonDocument.Parse(GetText(result));

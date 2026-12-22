@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
+using mssql_mcp.Core;
 
 namespace mssql_mcp.Tools.Json;
 
@@ -91,6 +92,16 @@ public sealed record SqlErrorPayload
 
     [JsonPropertyName("procedure")]
     public string? Procedure { get; init; }
+
+    /// <summary>Real columns for a wrong column name (SQL207). Omitted, not null, when there is nothing to add.</summary>
+    [JsonPropertyName("available_columns")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AvailableColumns? AvailableColumns { get; init; }
+
+    /// <summary>Similar existing names for a wrong object name (SQL208). Omitted, not null, when there is nothing to add.</summary>
+    [JsonPropertyName("similar_relations")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SimilarRelations? SimilarRelations { get; init; }
 }
 
 /// <summary>INTERNAL error payload (ADR-0010). Never includes stack traces.</summary>

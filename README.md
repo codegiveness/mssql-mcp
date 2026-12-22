@@ -523,6 +523,7 @@ Returns: JSON array of `{name, schema_id}` objects.
 | `schema` | string | no | all | — | Filter by schema name |
 | `type` | enum | no | all | — | `TABLE`, `VIEW`, `PROCEDURE`, `FUNCTION` |
 | `limit` | int | no | 1000 | 5000 | Protects agent context window |
+| `search` | string | no | all | — | Text the name must contain; literal, not a `LIKE` pattern |
 
 Returns: JSON array of `{name, schema, type}` objects. Truncation notice prepended if limit hit.
 
@@ -534,8 +535,15 @@ Returns: JSON array of `{name, schema, type}` objects. Truncation notice prepend
 | `schema` | string | **yes** | | |
 | `name` | string | **yes** | | |
 | `type` | enum | no | auto | Same enum as `list_objects` |
+| `section` | enum | no | none | `foreign_keys`, `constraints` or `definition` |
 
 Returns: Columns, parameters, indexes, and triggers for the object. Returns `OBJECT_NOT_FOUND` error if no match.
+
+With `section`, returns only that section:
+
+- `foreign_keys` (tables): one row per column pair, `outgoing` and `incoming`, with both tables, the delete and update actions, and whether the key is disabled or untrusted.
+- `constraints` (tables): primary key, unique, check and default constraints, one row per key column.
+- `definition` (views, procedures, functions): the SQL text. If SQL Server withholds it (encrypted or CLR module, or no `VIEW DEFINITION` permission), `definition` is `null` and `note` says so.
 
 ### execute_sql
 
@@ -544,6 +552,17 @@ Returns: Columns, parameters, indexes, and triggers for the object. Returns `OBJ
 | `sql` | string | **yes** | Single T-SQL batch. Guard validates in Restricted mode. |
 
 Returns: JSON array of row objects (SELECT) or status objects (DML/DDL in Unrestricted mode).
+
+When `execute_sql` or `explain_query` SQL names a wrong column or table, the `SQL` error also carries the real names, so the next query can be correct without a separate metadata call:
+
+- **Wrong column (`SQL207`):** `available_columns.tables` lists `schema`, `table` and `columns` of the table that the alias or table name refers to, or of every table in scope when the column has no qualifier. At most 8 tables, 100 columns per table and about 4 KB of names.
+- **Wrong table (`SQL208`):** `similar_relations.relations` lists the `schema` and `name` of up to 10 existing tables, views and synonyms with the same or a similar name, closest first.
+
+```json
+{"error":"SQL","code":"SQL207","message":"Invalid column name 'id'.","severity":16,"line":3,"procedure":"","available_columns":{"tables":[{"schema":"dbo","table":"Feature","columns":["feature_id","title"],"truncated":false}],"truncated":false}}
+```
+
+`truncated` is `true` where a list was cut. Only names visible to the SQL login appear. The fields are left out when the table is not certain (for example a CTE, derived table, function, temporary table, linked server or `MERGE`), when the error comes from inside a procedure, function, view or trigger, when nothing similar exists, and when the lookup fails or exceeds about 1.5 seconds. Successful queries run no lookup.
 
 ### explain_query
 

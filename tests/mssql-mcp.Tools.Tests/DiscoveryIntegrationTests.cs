@@ -95,7 +95,7 @@ public class DiscoveryIntegrationTests
     {
         await WithOwnedTable(async (schema, table) =>
         {
-            CallToolResult result = await CreateTools().ListObjects(null, schema, "TABLE", null, TestContext.Current.CancellationToken);
+            CallToolResult result = await CreateTools().ListObjects(null, schema, "TABLE", null, ct: TestContext.Current.CancellationToken);
             Assert.False(result.IsError ?? false);
             using JsonDocument doc = JsonDocument.Parse(GetJson(result));
             JsonElement row = Assert.Single(doc.RootElement.EnumerateArray());
@@ -110,7 +110,7 @@ public class DiscoveryIntegrationTests
     {
         await WithOwnedTable(async (schema, table) =>
         {
-            CallToolResult result = await CreateTools().GetObjectDetails(null, schema, table, "TABLE", TestContext.Current.CancellationToken);
+            CallToolResult result = await CreateTools().GetObjectDetails(null, schema, table, "TABLE", ct: TestContext.Current.CancellationToken);
             Assert.False(result.IsError ?? false);
             using JsonDocument doc = JsonDocument.Parse(GetJson(result));
             JsonElement[] columns = [.. doc.RootElement.EnumerateArray()
@@ -135,7 +135,7 @@ public class DiscoveryIntegrationTests
 
         DatabaseTools tools = CreateTools();
         CallToolResult result = await tools.GetObjectDetails(
-            null, "dbo", "mssql_mcp_does_not_exist_xyz", null, CancellationToken.None);
+            null, "dbo", "mssql_mcp_does_not_exist_xyz", null, ct: CancellationToken.None);
 
         Assert.True(result.IsError ?? false);
         string json = GetJson(result);

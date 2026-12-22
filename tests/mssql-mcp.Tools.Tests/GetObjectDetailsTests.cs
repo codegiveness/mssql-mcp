@@ -118,7 +118,7 @@ public class GetObjectDetailsTests
                 new SqlQueryResult(Triggers(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Orders", null, CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Orders", null, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -137,7 +137,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ValidDbRow(), false), new SqlQueryResult(ObjectRow("U"), false), new SqlQueryResult(Columns(), false), new SqlQueryResult(Indexes(), false), new SqlQueryResult(Triggers(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.GetObjectDetails("AppDb", "dbo", "Orders", null, CancellationToken.None);
+        await tools.GetObjectDetails("AppDb", "dbo", "Orders", null, ct: CancellationToken.None);
 
         // All subsequent queries (after validation) must use [AppDb].sys.* prefix.
         await executor.Received(4).ExecuteQueryAsync(Arg.Is<string>(s => s != null && s.Contains("[AppDb].sys.", StringComparison.Ordinal)), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
@@ -150,7 +150,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("V"), false), new SqlQueryResult(Columns(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "ActiveOrders", null, CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "ActiveOrders", null, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -166,7 +166,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("P"), false), new SqlQueryResult(Parameters(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "GetOrder", null, CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "GetOrder", null, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -182,7 +182,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("FN"), false), new SqlQueryResult(Parameters(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "ComputeTotal", null, CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "ComputeTotal", null, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -197,7 +197,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Nonexistent", null, CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Nonexistent", null, ct: CancellationToken.None);
 
         Assert.True(result.IsError ?? false);
         string json = GetJson(result);
@@ -216,7 +216,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("U"), false), new SqlQueryResult(Columns(), false), new SqlQueryResult(Indexes(), false), new SqlQueryResult(Triggers(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Orders", null, CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Orders", null, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -242,7 +242,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("U"), false), new SqlQueryResult(Columns(), false), new SqlQueryResult(Indexes(), false), new SqlQueryResult(Triggers(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Orders", null, CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Orders", null, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -267,7 +267,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(capturedSqls.Add), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("U"), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.GetObjectDetails(null, "dbo", "Orders", "TABLE", CancellationToken.None);
+        await tools.GetObjectDetails(null, "dbo", "Orders", "TABLE", ct: CancellationToken.None);
 
         // First captured SQL is the sys.objects lookup (the one that should carry the type filter).
         Assert.NotEmpty(capturedSqls);
@@ -286,7 +286,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(capturedSqls.Add), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ValidDbRow(), false), new SqlQueryResult(ObjectRow("U"), false), new SqlQueryResult(Columns(), false), new SqlQueryResult(Indexes(), false), new SqlQueryResult(Triggers(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.GetObjectDetails("AppDb", "dbo", "Orders", null, CancellationToken.None);
+        await tools.GetObjectDetails("AppDb", "dbo", "Orders", null, ct: CancellationToken.None);
 
         // Verify detail queries use @objectId, not OBJECT_ID(...)
         Assert.True(capturedSqls.Count >= 4, $"Expected at least 4 SQL calls, got {capturedSqls.Count}");
@@ -306,7 +306,7 @@ public class GetObjectDetailsTests
         executor.ExecuteQueryAsync(Arg.Do<string>(capturedSqls.Add), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ValidDbRow(), false), new SqlQueryResult(ObjectRow("U"), false), new SqlQueryResult(Columns(), false), new SqlQueryResult(Indexes(), false), new SqlQueryResult(Triggers(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        await tools.GetObjectDetails("AppDb", "dbo", "Orders", null, CancellationToken.None);
+        await tools.GetObjectDetails("AppDb", "dbo", "Orders", null, ct: CancellationToken.None);
 
         // The lookup query (2nd call after validation) should select object_id.
         Assert.True(capturedSqls.Count >= 2);
@@ -326,7 +326,7 @@ public class GetObjectDetailsTests
                 new SqlQueryResult(Triggers(), false));
 
         DatabaseTools tools = CreateTools(executor);
-        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Orders", null, CancellationToken.None);
+        CallToolResult result = await tools.GetObjectDetails(null, "dbo", "Orders", null, ct: CancellationToken.None);
 
         Assert.False(result.IsError ?? false);
         string json = GetJson(result);
@@ -342,7 +342,7 @@ public class GetObjectDetailsTests
             .Returns(new SqlQueryResult(ObjectRow("V"), false));
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), 2, Arg.Any<CancellationToken>())
             .Returns(new SqlQueryResult([], true));
-        CallToolResult result = await CreateTools(executor, 2).GetObjectDetails(null, "dbo", "ExistingView", null, CancellationToken.None);
+        CallToolResult result = await CreateTools(executor, 2).GetObjectDetails(null, "dbo", "ExistingView", null, ct: CancellationToken.None);
         Assert.False(result.IsError);
         Assert.Equal(2, result.Content.Count);
         Assert.Equal("[]", GetJson(result));

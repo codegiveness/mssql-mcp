@@ -80,7 +80,7 @@ public class PocCrossDbAuthzTests
         DatabaseTools tools = new(executor, Options.Create(opts), NullLogger<DatabaseTools>.Instance);
 
         // Agent (or attacker controlling the agent) requests objects from `payroll`.
-        CallToolResult result = await tools.ListObjects("payroll", null, null, 100, CancellationToken.None);
+        CallToolResult result = await tools.ListObjects("payroll", null, null, 100, ct: CancellationToken.None);
 
         // The tool surfaces an error — the "does not exist" message.
         Assert.True(result.IsError ?? false);
@@ -106,7 +106,7 @@ public class PocCrossDbAuthzTests
         DatabaseTools tools = new(executor, Options.Create(opts), NullLogger<DatabaseTools>.Instance);
 
         // Agent requests list_objects on `payroll` it cannot access.
-        CallToolResult result = await tools.ListObjects("payroll", null, null, 100, CancellationToken.None);
+        CallToolResult result = await tools.ListObjects("payroll", null, null, 100, ct: CancellationToken.None);
 
         // The error surfaces — but it's the generic "does not exist" message.
         Assert.True(result.IsError ?? false);

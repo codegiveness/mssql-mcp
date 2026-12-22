@@ -40,17 +40,22 @@ SELECT name, schema_id FROM {db}.sys.schemas ORDER BY schema_id
 Filters out Microsoft-shipped objects (`is_ms_shipped = 0`). When truncated, prepend a truncation notice object before the rows.
 
 ```sql
-SELECT TOP (@limit) name, schema_name(schema_id) AS [schema], type_desc AS [type]
-FROM {db}.sys.objects
-WHERE is_ms_shipped = 0
-  [AND schema_id = SCHEMA_ID(@schema)]
+SELECT TOP (@limit) o.name, s.name AS [schema], o.type_desc AS [type]
+FROM {db}.sys.objects o JOIN {db}.sys.schemas s ON s.schema_id = o.schema_id
+WHERE o.is_ms_shipped = 0
+  [AND s.name = @schema]
   [AND type IN (/* mapped enum values */)]
-ORDER BY schema_name(schema_id), name
+  [AND CHARINDEX(@search, o.name) > 0]
+ORDER BY s.name, o.name
 ```
 
-Truncation notice shape (prepended as first array element): `{"truncated": true, "returned": 1000, "note": "Results truncated. Refine schema/type filters or raise limit."}`
+`s` is the target database's own `sys.schemas`: `SCHEMA_ID()` and `SCHEMA_NAME()` read the current database and gave wrong schemas across databases before v0.6.4.
 
-### `get_object_details(database?, schema, name, type?)`
+`search` (string?, added in v0.6.4) is literal text the name must contain. `CHARINDEX` with a parameter keeps `%`, `_` and `[` literal; letter case follows the database collation.
+
+Truncation notice shape (prepended as first array element): `{"truncated": true, "returned": 1000, "note": "Results truncated. Refine schema/type/search filters or raise limit."}`
+
+### `get_object_details(database?, schema, name, type?, section?)`
 
 | Param | Type | Default | Notes |
 |---|---|---|---|
@@ -60,6 +65,8 @@ Truncation notice shape (prepended as first array element): `{"truncated": true,
 | `type` | enum? | auto | Same enum as `list_objects`; if omitted, match any type |
 
 Returns object metadata: columns (for tables/views), parameters (for procedures/functions), indexes (for tables), triggers. Exact query varies by object type — this tool encapsulates the complexity so the Agent doesn't need to know `sys.columns` vs `sys.parameters` vs `sys.indexes`.
+
+`section` (enum?, added in v0.6.4) returns one other section instead, so the default output stays unchanged and small: `foreign_keys` (tables, both directions, one row per column pair), `constraints` (tables: primary key, unique, check, default) or `definition` (views, procedures, functions). A definition SQL Server withholds is `null` with a `note`. An unknown section, or one that does not fit the object type, is an MCP tool error with a plain message.
 
 On zero rows: return `{"error": "OBJECT_NOT_FOUND", "schema": "...", "name": "...", "type": "...", "database": "..."}` per ADR-0010. Empty array is ambiguous for object lookup.
 

@@ -130,7 +130,14 @@ AddTool<OpsTools>(builder.Services, nameof(OpsTools.GetTopQueries), readOnly: tr
 AddTool<OpsTools>(builder.Services, nameof(OpsTools.AnalyzeDbHealth), readOnly: true, destructive: false);
 
 builder.Services
-    .AddMcpServer()
+    .AddMcpServer(server => server.ServerInstructions =
+        "Microsoft SQL Server tools. Before writing SQL, find tables with list_objects (search matches part of a name) and read "
+        + "columns with get_object_details; its foreign_keys section shows how tables join. Omit database to use the current database; "
+        + "list_databases shows the others. "
+        + (unrestricted
+            ? "Access mode: unrestricted. execute_sql commits INSERT, UPDATE, DELETE and DDL immediately. "
+            : "Access mode: restricted. execute_sql accepts only SELECT and WITH statements. ")
+        + "When a column or table name is wrong, the error lists the real names: correct the query from it.")
     .WithStdioServerTransport();
 
 await builder.Build().RunAsync();

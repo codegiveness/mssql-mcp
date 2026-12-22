@@ -168,6 +168,30 @@ public sealed class SqlExecutor : ISqlExecutor
         return await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
+    public async Task<NameSuggestions?> FindNameSuggestionsAsync(SqlException failure, string sql, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+        if (!NameLookup.Applies(failure))
+        {
+            return null;
+        }
+
+        // Every failure here, including cancellation, only means there is nothing to add to the caller's error.
+        try
+        {
+            using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(NameLookup.DeadlineMilliseconds);
+            await using SqlConnection connection = new(_connectionString);
+            await connection.OpenAsync(deadline.Token).ConfigureAwait(false);
+            return await NameLookup.FindAsync(connection, failure, sql, deadline.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogDebug("[names] Name lookup failed: {Type}", ex.GetType().Name);
+            return null;
+        }
+    }
+
     /// <summary>
     /// Executes <c>SET SHOWPLAN_XML ON</c>, runs <paramref name="sql"/>, and returns the
     /// SHOWPLAN_XML string. The query is not actually executed — SQL Server returns the
