@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -170,8 +171,8 @@ public sealed class OpsTools
     [McpServerTool(Name = "analyze_indexes", Title = "Analyze indexes", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Returns missing index recommendations. If query is provided, analyzes per-query missing indexes. If omitted, returns workload-wide missing indexes.")]
     public async Task<CallToolResult> AnalyzeIndexes(
-        [Description("Database name. Defaults to current.")] string? database,
-        [Description("SQL query to analyze for missing indexes. Null = workload-wide analysis.")] string? query,
+        [Description("Database name. Defaults to current."), Optional, DefaultParameterValue(null)] string? database,
+        [Description("SQL query to analyze for missing indexes. Null = workload-wide analysis."), Optional, DefaultParameterValue(null)] string? query,
         CancellationToken ct)
     {
         _logger.LogInformation("[tool] analyze_indexes invoked (database={Database}, query={Query})",
@@ -254,10 +255,10 @@ public sealed class OpsTools
     [McpServerTool(Name = "get_top_queries", Title = "Get top queries", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Returns the most expensive queries by CPU, duration, or reads. Uses sys.dm_exec_query_stats. Requires no Query Store.")]
     public async Task<CallToolResult> GetTopQueries(
-        [Description("Database name. Defaults to current.")] string? database,
-        [Description("Sort order: avg_cpu (default), total_cpu, avg_duration, total_duration, total_logical_reads, execution_count.")] string? order_by,
-        [Description("Maximum queries to return (default 10, max 100).")] int? limit,
-        CancellationToken ct)
+        [Description("Database name. Defaults to current."), Optional, DefaultParameterValue(null)] string? database,
+        [Description("Sort order: avg_cpu (default), total_cpu, avg_duration, total_duration, total_logical_reads, execution_count."), Optional, DefaultParameterValue(null)] string? order_by,
+        [Description("Maximum queries to return (default 10, max 100).")] int? limit = null,
+        CancellationToken ct = default)
     {
         _logger.LogInformation("[tool] get_top_queries invoked (database={Database}, order_by={OrderBy}, limit={Limit})",
             database ?? "<current>", order_by ?? "<avg_cpu>", limit);
@@ -338,7 +339,7 @@ public sealed class OpsTools
     [McpServerTool(Name = "analyze_db_health", Title = "Analyze database health", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Returns summary-level health checks: database size, VLF count, index fragmentation (SAMPLED mode), statistics staleness, active blocking. Drill down with execute_sql for details.")]
     public async Task<CallToolResult> AnalyzeDbHealth(
-        [Description("Database name. Defaults to current.")] string? database,
+        [Description("Database name. Defaults to current."), Optional, DefaultParameterValue(null)] string? database,
         CancellationToken ct)
     {
         _logger.LogInformation("[tool] analyze_db_health invoked (database={Database})", database ?? "<current>");

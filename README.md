@@ -523,6 +523,7 @@ Returns: JSON array of `{name, schema_id}` objects.
 | `schema` | string | no | all | — | Filter by schema name |
 | `type` | enum | no | all | — | `TABLE`, `VIEW`, `PROCEDURE`, `FUNCTION` |
 | `limit` | int | no | 1000 | 5000 | Protects agent context window |
+| `search` | string | no | all | — | Text the name must contain; literal, not a `LIKE` pattern |
 
 Returns: JSON array of `{name, schema, type}` objects. Truncation notice prepended if limit hit.
 
@@ -534,8 +535,15 @@ Returns: JSON array of `{name, schema, type}` objects. Truncation notice prepend
 | `schema` | string | **yes** | | |
 | `name` | string | **yes** | | |
 | `type` | enum | no | auto | Same enum as `list_objects` |
+| `section` | enum | no | none | `foreign_keys`, `constraints` or `definition` |
 
 Returns: Columns, parameters, indexes, and triggers for the object. Returns `OBJECT_NOT_FOUND` error if no match.
+
+With `section`, returns only that section:
+
+- `foreign_keys` (tables): one row per column pair, `outgoing` and `incoming`, with both tables, the delete and update actions, and whether the key is disabled or untrusted.
+- `constraints` (tables): primary key, unique, check and default constraints, one row per key column.
+- `definition` (views, procedures, functions): the SQL text. If SQL Server withholds it (encrypted or CLR module, or no `VIEW DEFINITION` permission), `definition` is `null` and `note` says so.
 
 ### execute_sql
 

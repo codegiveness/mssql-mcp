@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -55,7 +56,7 @@ public sealed class PlanTools
     [Description("Returns the execution plan for a T-SQL query without executing it. Summary format extracts estimated cost, missing indexes, warnings, and top 5 operations. XML format returns raw SHOWPLAN_XML. Guard validates in both Restricted and Unrestricted modes.")]
     public async Task<CallToolResult> ExplainQuery(
         [Description("The T-SQL query to get an execution plan for.")] string sql,
-        [Description("Output format: 'summary' (default) or 'xml'.")] string? format,
+        [Description("Output format: 'summary' (default) or 'xml'."), Optional, DefaultParameterValue(null)] string? format,
         CancellationToken ct)
     {
         _logger.LogInformation("[tool] explain_query invoked (format={Format})", format ?? "<summary>");
