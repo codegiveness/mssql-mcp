@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4](https://github.com/codegiveness/mssql-mcp/compare/v0.6.3...v0.6.4) (2026-12-22)
+
+
+### Features
+
+* list real column and table names in wrong-name errors ([#219](https://github.com/codegiveness/mssql-mcp/issues/219)) ([08a771e](https://github.com/codegiveness/mssql-mcp/commit/08a771eded3fd66f521dd7dbeb60bd10c1d49c3f))
+* search objects by name; read foreign keys, constraints and definitions; send server instructions ([08a771e](https://github.com/codegiveness/mssql-mcp/commit/08a771eded3fd66f521dd7dbeb60bd10c1d49c3f))
+
+
+### Bug Fixes
+
+* let clients omit optional tool arguments ([08a771e](https://github.com/codegiveness/mssql-mcp/commit/08a771eded3fd66f521dd7dbeb60bd10c1d49c3f))
+* resolve schemas in the requested database in list_objects and get_object_details ([08a771e](https://github.com/codegiveness/mssql-mcp/commit/08a771eded3fd66f521dd7dbeb60bd10c1d49c3f))
+
 ## [0.6.3](https://github.com/codegiveness/mssql-mcp/compare/v0.6.2...v0.6.3) (2026-12-20)
 
 
