@@ -545,6 +545,17 @@ Returns: Columns, parameters, indexes, and triggers for the object. Returns `OBJ
 
 Returns: JSON array of row objects (SELECT) or status objects (DML/DDL in Unrestricted mode).
 
+When `execute_sql` or `explain_query` SQL names a wrong column or table, the `SQL` error also carries the real names, so the next query can be correct without a separate metadata call:
+
+- **Wrong column (`SQL207`):** `available_columns.tables` lists `schema`, `table` and `columns` of the table that the alias or table name refers to, or of every table in scope when the column has no qualifier. At most 8 tables, 100 columns per table and about 4 KB of names.
+- **Wrong table (`SQL208`):** `similar_relations.relations` lists the `schema` and `name` of up to 10 existing tables, views and synonyms with the same or a similar name, closest first.
+
+```json
+{"error":"SQL","code":"SQL207","message":"Invalid column name 'id'.","severity":16,"line":3,"procedure":"","available_columns":{"tables":[{"schema":"dbo","table":"Feature","columns":["feature_id","title"],"truncated":false}],"truncated":false}}
+```
+
+`truncated` is `true` where a list was cut. Only names visible to the SQL login appear. The fields are left out when the table is not certain (for example a CTE, derived table, function, temporary table, linked server or `MERGE`), when the error comes from inside a procedure, function, view or trigger, when nothing similar exists, and when the lookup fails or exceeds about 1.5 seconds. Successful queries run no lookup.
+
 ### explain_query
 
 | Parameter | Type | Required | Default | Description |

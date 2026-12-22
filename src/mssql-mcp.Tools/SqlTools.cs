@@ -131,7 +131,7 @@ public sealed class SqlTools
         catch (SqlException ex)
         {
             _logger.LogError("[sql] execute_sql failed: {Message} (code {Number}, severity {Severity})", ex.Message, ex.Number, ex.Class);
-            return ToolErrors.SqlErrorOrConnection(ex);
+            return ToolErrors.SqlErrorOrConnection(ex, await _executor.FindNameSuggestionsAsync(ex, sql, ct).ConfigureAwait(false));
         }
         catch (Exception ex)
         {
@@ -165,7 +165,7 @@ public sealed class SqlTools
         catch (SqlException ex)
         {
             _logger.LogError("[sql] execute_sql failed: {Message} (code {Number}, severity {Severity})", ex.Message, ex.Number, ex.Class);
-            return ToolErrors.SqlErrorOrConnection(ex);
+            return ToolErrors.SqlErrorOrConnection(ex, await _executor.FindNameSuggestionsAsync(ex, sql, ct).ConfigureAwait(false));
         }
         catch (Exception ex)
         {

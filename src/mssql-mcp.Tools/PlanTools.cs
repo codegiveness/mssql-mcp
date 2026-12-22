@@ -92,7 +92,7 @@ public sealed class PlanTools
         catch (SqlException ex)
         {
             _logger.LogError("[sql] explain_query failed: {Message} (code {Number}, severity {Severity})", ex.Message, ex.Number, ex.Class);
-            return ToolErrors.SqlErrorOrConnection(ex);
+            return ToolErrors.SqlErrorOrConnection(ex, await _executor.FindNameSuggestionsAsync(ex, sql, ct).ConfigureAwait(false));
         }
         catch (PlanTooLargeException ex)
         {
