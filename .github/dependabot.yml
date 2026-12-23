@@ -88,8 +88,8 @@ updates:
       prefix: "chore(deps)"
 
   # npm publishing runtime: package.json mirrors the pinned upstream npm source
-  # (RepoTool install-npm-cli) except the reviewed glob/minimatch overrides, so
-  # only the lock moves.
+  # (RepoTool install-npm-cli) except the reviewed glob/minimatch overrides and
+  # the promzard stub, so only the lock moves.
   - package-ecosystem: "npm"
     directory: "/.config/npm-cli"
     schedule:

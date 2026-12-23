@@ -225,7 +225,7 @@ public sealed class SecurityCommandsTests
     private static (JsonObject Upstream, JsonObject Manifest) NpmManifests()
     {
         var upstream = JsonNode.Parse("{\"name\":\"npm\",\"version\":\"12.2.0\",\"engines\":{\"node\":\">=26\"},\"dependencies\":{\"glob\":\"^13.0.6\",\"minimatch\":\"^10.2.5\",\"tar\":\"^7.5.22\"}}")!.AsObject();
-        var manifest = JsonNode.Parse("{\"version\":\"12.2.0\",\"engines\":{\"node\":\">=26\"},\"dependencies\":{\"glob\":\"^14.0.6\",\"minimatch\":\"^11.0.10\",\"tar\":\"^7.5.22\"},\"overrides\":{\"glob\":\"$glob\",\"minimatch\":\"$minimatch\"}}")!.AsObject();
+        var manifest = JsonNode.Parse("{\"version\":\"12.2.0\",\"engines\":{\"node\":\">=26\"},\"dependencies\":{\"glob\":\"^14.0.6\",\"minimatch\":\"^11.0.10\",\"tar\":\"^7.5.22\",\"promzard\":\"file:./promzard-disabled\"},\"overrides\":{\"glob\":\"$glob\",\"minimatch\":\"$minimatch\",\"promzard\":\"$promzard\"}}")!.AsObject();
         return (upstream, manifest);
     }
 
@@ -253,6 +253,7 @@ public sealed class SecurityCommandsTests
     [InlineData("glob", "^15.0.0")]
     [InlineData("minimatch", "^10.2.5")]
     [InlineData("tar", "^8.0.0")]
+    [InlineData("promzard", "^4.0.0")]
     public void NpmRuntimeRejectsDependencyRangesBeyondTheReviewedOverrides(string package, string range)
     {
         var (upstream, manifest) = NpmManifests();

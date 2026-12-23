@@ -64,6 +64,11 @@ internal static partial class SecurityCommands
         ("minimatch", "^10.2.5", "^11.0.10")
     ];
 
+    // promzard is only used by `npm init`, which this runtime never runs, and CVE-2026-127109 has no patched release.
+    // A local stub that throws replaces it. Drop the stub when the pinned npm ships a fixed promzard.
+    private const string NpmDisabledPackage = "promzard";
+    private const string NpmDisabledDirectory = "promzard-disabled";
+
     internal static void ValidateNpmManifest(JsonObject upstream, JsonObject manifest)
     {
         foreach (var field in new[] { "version", "engines" })
@@ -80,6 +85,10 @@ internal static partial class SecurityCommands
             expectedDependencies[package] = forced;
             expectedOverrides[package] = "$" + package;
         }
+        if (upstreamDependencies.ContainsKey(NpmDisabledPackage))
+            throw new SecurityPolicyException($"npm upstream now depends on {NpmDisabledPackage} directly; review its stub");
+        expectedDependencies[NpmDisabledPackage] = "file:./" + NpmDisabledDirectory;
+        expectedOverrides[NpmDisabledPackage] = "$" + NpmDisabledPackage;
         if (!JsonNode.DeepEquals(expectedDependencies, runtimeDependencies))
             throw new SecurityPolicyException("npm runtime dependencies does not match the pinned upstream source");
         if (!JsonNode.DeepEquals(expectedOverrides, manifest["overrides"]))
@@ -127,6 +136,9 @@ internal static partial class SecurityCommands
             Directory.CreateDirectory(runtime);
             foreach (var name in new[] { "package.json", "package-lock.json" })
                 File.Copy(Path.Join(runtimeConfig, name), Path.Join(runtime, name));
+            Directory.CreateDirectory(Path.Join(runtime, NpmDisabledDirectory));
+            foreach (var name in new[] { "package.json", "index.js" })
+                File.Copy(Path.Join(runtimeConfig, NpmDisabledDirectory, name), Path.Join(runtime, NpmDisabledDirectory, name));
             Directory.Delete(Path.Join(source, "node_modules"), recursive: true);
             var result = await ProcessRunner.RunAsync("npm", ["ci", "--prefix", runtime, "--ignore-scripts", "--omit=dev",
                 "--no-audit", "--no-fund", "--bin-links=false", "--engine-strict",
