@@ -1,0 +1,7 @@
+{
+  "name": "mssql-mcp-promzard-disabled",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "main": "index.js"
+}
