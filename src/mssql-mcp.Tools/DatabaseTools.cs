@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using mssql_mcp.Core;
@@ -31,18 +33,22 @@ public sealed class DatabaseTools
         SELECT name, schema_id FROM sys.schemas ORDER BY schema_id
         """;
 
+    // SCHEMA_ID() and SCHEMA_NAME() read the current database, so cross-database queries must join sys.schemas.
     private const string ListObjectsSqlTemplate =
         """
-        SELECT TOP (@limit) name, schema_name(schema_id) AS [schema], type_desc AS [type]
-        FROM {0}sys.objects
-        WHERE is_ms_shipped=0{1}{2}
-        ORDER BY schema_name(schema_id), name
+        SELECT TOP (@limit) o.name, s.name AS [schema], o.type_desc AS [type]
+        FROM {0}sys.objects o
+        JOIN {0}sys.schemas s ON s.schema_id = o.schema_id
+        WHERE o.is_ms_shipped=0{1}{2}{3}
+        ORDER BY s.name, o.name
         """;
 
     private const string GetObjectDetailsLookupSqlTemplate =
         """
-        SELECT type, object_id FROM {0}sys.objects
-        WHERE schema_id=SCHEMA_ID(@schema) AND name=@name{1}
+        SELECT o.type, o.object_id
+        FROM {0}sys.objects o
+        JOIN {0}sys.schemas s ON s.schema_id = o.schema_id
+        WHERE s.name=@schema AND o.name=@name{1}
         """;
 
     private const string ColumnsSqlTemplate =
@@ -77,6 +83,63 @@ public sealed class DatabaseTools
         FROM {0}sys.triggers
         WHERE parent_id = @objectId
         ORDER BY name
+        """;
+
+    // One row per key column, CHECK or DEFAULT constraint. Foreign keys have their own section.
+    private const string ConstraintsSqlTemplate =
+        """
+        SELECT x.name, x.type, x.[column], x.ordinal, x.definition, x.is_disabled
+        FROM (
+            SELECT k.name, CASE k.type WHEN 'PK' THEN 'PRIMARY_KEY' ELSE 'UNIQUE' END AS type, c.name AS [column],
+                CAST(ic.key_ordinal AS int) AS ordinal, CAST(NULL AS nvarchar(max)) AS definition, i.is_disabled
+            FROM {0}sys.key_constraints k
+            JOIN {0}sys.indexes i ON i.object_id = k.parent_object_id AND i.index_id = k.unique_index_id
+            JOIN {0}sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.key_ordinal > 0
+            JOIN {0}sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+            WHERE k.parent_object_id = @objectId
+            UNION ALL
+            SELECT ck.name, 'CHECK', c.name, NULL, ck.definition, ck.is_disabled
+            FROM {0}sys.check_constraints ck
+            LEFT JOIN {0}sys.columns c ON c.object_id = ck.parent_object_id AND c.column_id = ck.parent_column_id
+            WHERE ck.parent_object_id = @objectId
+            UNION ALL
+            SELECT d.name, 'DEFAULT', c.name, NULL, d.definition, CAST(0 AS bit)
+            FROM {0}sys.default_constraints d
+            JOIN {0}sys.columns c ON c.object_id = d.parent_object_id AND c.column_id = d.parent_column_id
+            WHERE d.parent_object_id = @objectId
+        ) x
+        ORDER BY CASE x.type WHEN 'PRIMARY_KEY' THEN 0 WHEN 'UNIQUE' THEN 1 WHEN 'CHECK' THEN 2 ELSE 3 END, x.name, x.ordinal
+        """;
+
+    // One row per column pair. A self-reference is outgoing only.
+    private const string ForeignKeysSqlTemplate =
+        """
+        SELECT fk.name, CASE WHEN fk.parent_object_id = @objectId THEN 'outgoing' ELSE 'incoming' END AS direction,
+            fkc.constraint_column_id AS ordinal,
+            ps.name AS [schema], pt.name AS [table], pc.name AS [column],
+            rs.name AS referenced_schema, rt.name AS referenced_table, rc.name AS referenced_column,
+            fk.delete_referential_action_desc AS on_delete, fk.update_referential_action_desc AS on_update,
+            fk.is_disabled, fk.is_not_trusted
+        FROM {0}sys.foreign_keys fk
+        JOIN {0}sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+        JOIN {0}sys.tables pt ON pt.object_id = fk.parent_object_id
+        JOIN {0}sys.schemas ps ON ps.schema_id = pt.schema_id
+        JOIN {0}sys.columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+        JOIN {0}sys.tables rt ON rt.object_id = fk.referenced_object_id
+        JOIN {0}sys.schemas rs ON rs.schema_id = rt.schema_id
+        JOIN {0}sys.columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+        WHERE fk.parent_object_id = @objectId OR fk.referenced_object_id = @objectId
+        ORDER BY direction DESC, ps.name, pt.name, fk.name, fkc.constraint_column_id
+        """;
+
+    // SQL Server returns NULL both for an encrypted module and without VIEW DEFINITION; the two are not distinguished.
+    private const string DefinitionSqlTemplate =
+        """
+        SELECT m.definition,
+            CASE WHEN m.definition IS NULL THEN 'Not available: the module is encrypted, is a CLR module, or the login lacks VIEW DEFINITION.' END AS note
+        FROM {0}sys.objects o
+        LEFT JOIN {0}sys.sql_modules m ON m.object_id = o.object_id
+        WHERE o.object_id = @objectId
         """;
 
     private const int DefaultObjectLimit = 1000;
@@ -144,7 +207,7 @@ public sealed class DatabaseTools
     [McpServerTool(Name = "list_schemas", Title = "List schemas", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Lists all schemas in the current or specified database, including system schemas. Sorted by schema_id (dbo first).")]
     public async Task<CallToolResult> ListSchemas(
-        [Description("Database name. Defaults to the current database.")] string? database,
+        [Description("Database name. Defaults to the current database."), Optional, DefaultParameterValue(null)] string? database,
         CancellationToken ct)
     {
         _logger.LogInformation("[tool] list_schemas invoked (database={Database})", database ?? "<current>");
@@ -206,16 +269,17 @@ public sealed class DatabaseTools
 
     /// <summary>
     /// Lists user objects (excludes system-shipped) in the current or specified database.
-    /// Filter by schema and type. Defaults to 1000 rows.
+    /// Filter by schema, type and a literal part of the name. Defaults to 1000 rows.
     /// </summary>
     [McpServerTool(Name = "list_objects", Title = "List objects", ReadOnly = true, Destructive = false, OpenWorld = false)]
-    [Description("Lists user objects (excludes system-shipped) in the current or specified database. Filter by schema and type. Defaults to 1000 rows.")]
+    [Description("Lists user objects (excludes system-shipped) in the current or specified database. Filter by schema, type and part of the name. Defaults to 1000 rows.")]
     public async Task<CallToolResult> ListObjects(
-        [Description("Database name. Defaults to current.")] string? database,
-        [Description("Schema name to filter by. Null = all schemas.")] string? schema,
-        [Description("Object type filter: TABLE, VIEW, PROCEDURE, or FUNCTION. Null = all types.")] string? type,
-        [Description("Maximum rows to return (default 1000, max 5000).")] int? limit,
-        CancellationToken ct)
+        [Description("Database name. Defaults to current."), Optional, DefaultParameterValue(null)] string? database,
+        [Description("Schema name to filter by. Null = all schemas."), Optional, DefaultParameterValue(null)] string? schema,
+        [Description("Object type filter: TABLE, VIEW, PROCEDURE, or FUNCTION. Null = all types."), Optional, DefaultParameterValue(null)] string? type,
+        [Description("Maximum rows to return (default 1000, max 5000).")] int? limit = null,
+        [Description("Text the object name must contain. Literal, not a LIKE pattern; letter case follows the database collation. Null = all names.")] string? search = null,
+        CancellationToken ct = default)
     {
         _logger.LogInformation("[tool] list_objects invoked (database={Database}, schema={Schema}, type={Type}, limit={Limit})",
             database ?? "<current>", schema ?? "<all>", type ?? "<all>", limit);
@@ -241,14 +305,21 @@ public sealed class DatabaseTools
 
         int clampedLimit = ClampLimit(limit, DefaultObjectLimit, MaxObjectLimit);
         string typeFilter = BuildTypeFilter(type);
-        string schemaFilter = schema is null ? string.Empty : " AND schema_id=SCHEMA_ID(@schema)";
+        string schemaFilter = schema is null ? string.Empty : " AND s.name=@schema";
 
-        string sql = string.Format(CultureInfo.InvariantCulture, ListObjectsSqlTemplate, dbPrefix, schemaFilter, typeFilter);
+        // CHARINDEX is literal, so %, _ and [ need no escaping.
+        string searchFilter = string.IsNullOrEmpty(search) ? string.Empty : " AND CHARINDEX(@search, o.name) > 0";
+
+        string sql = string.Format(CultureInfo.InvariantCulture, ListObjectsSqlTemplate, dbPrefix, schemaFilter, typeFilter, searchFilter);
 
         Dictionary<string, object> parameters = new() { ["limit"] = clampedLimit };
         if (schema is not null)
         {
             parameters["schema"] = schema;
+        }
+        if (!string.IsNullOrEmpty(search))
+        {
+            parameters["search"] = search;
         }
 
         List<Dictionary<string, object?>> rows;
@@ -286,7 +357,7 @@ public sealed class DatabaseTools
             {
                 Truncated = true,
                 Returned = clampedLimit,
-                Note = "Results truncated. Refine schema/type filters or raise limit.",
+                Note = "Results truncated. Refine schema/type/search filters or raise limit.",
             });
         }
         foreach (Dictionary<string, object?> row in rows)
@@ -301,20 +372,30 @@ public sealed class DatabaseTools
 
     /// <summary>
     /// Returns detailed metadata for a specific object: columns (tables/views), parameters
-    /// (procedures/functions), indexes (tables), triggers. Returns OBJECT_NOT_FOUND if the
-    /// object doesn't exist.
+    /// (procedures/functions), indexes (tables), triggers; or one <paramref name="section"/> instead.
+    /// Returns OBJECT_NOT_FOUND if the object doesn't exist.
     /// </summary>
     [McpServerTool(Name = "get_object_details", Title = "Get object details", ReadOnly = true, Destructive = false, OpenWorld = false)]
-    [Description("Returns detailed metadata for a specific object: columns (tables/views), parameters (procedures/functions), indexes (tables), triggers. Returns OBJECT_NOT_FOUND if the object doesn't exist.")]
+    [Description("Returns detailed metadata for a specific object: columns (tables/views), parameters (procedures/functions), indexes (tables), triggers. Set section for foreign keys (how tables join), constraints, or the SQL definition of a view, procedure or function instead. Returns OBJECT_NOT_FOUND if the object doesn't exist.")]
     public async Task<CallToolResult> GetObjectDetails(
-        [Description("Database name. Defaults to current.")] string? database,
+        [Description("Database name. Defaults to current."), Optional, DefaultParameterValue(null)] string? database,
         [Description("Schema name (e.g. 'dbo').")] string schema,
         [Description("Object name (e.g. 'Orders').")] string name,
-        [Description("Object type filter: TABLE, VIEW, PROCEDURE, or FUNCTION. Null = auto-detect.")] string? type,
-        CancellationToken ct)
+        [Description("Object type filter: TABLE, VIEW, PROCEDURE, or FUNCTION. Null = auto-detect."), Optional, DefaultParameterValue(null)] string? type,
+        [Description("Return one section instead: foreign_keys (tables, both directions), constraints (tables: primary key, unique, check, default), or definition (views, procedures, functions). Null = columns, parameters, indexes and triggers.")] string? section = null,
+        CancellationToken ct = default)
     {
-        _logger.LogInformation("[tool] get_object_details invoked (database={Database}, schema={Schema}, name={Name}, type={Type})",
-            database ?? "<current>", schema, name, type ?? "<auto>");
+        _logger.LogInformation("[tool] get_object_details invoked (database={Database}, schema={Schema}, name={Name}, type={Type}, section={Section})",
+            database ?? "<current>", schema, name, type ?? "<auto>", section ?? "<default>");
+
+        string? sectionTemplate = section?.ToUpperInvariant() switch
+        {
+            null => null,
+            "FOREIGN_KEYS" => ForeignKeysSqlTemplate,
+            "CONSTRAINTS" => ConstraintsSqlTemplate,
+            "DEFINITION" => DefinitionSqlTemplate,
+            _ => throw new McpException("Unknown section. Use foreign_keys, constraints or definition, or omit it."),
+        };
 
         string dbPrefix;
         if (database is not null)
@@ -362,6 +443,21 @@ public sealed class DatabaseTools
 
             Dictionary<string, object> detailParams = new() { ["objectId"] = objectId };
 
+            if (sectionTemplate is not null)
+            {
+                bool needsTable = !ReferenceEquals(sectionTemplate, DefinitionSqlTemplate);
+                if (needsTable != (typeChar == "U"))
+                {
+                    throw new McpException(needsTable
+                        ? "This section applies to tables only."
+                        : "The definition section applies to views, procedures and functions. For a table, use the default output, constraints and foreign_keys.");
+                }
+                string sectionSql = string.Format(CultureInfo.InvariantCulture, sectionTemplate, dbPrefix);
+                SqlQueryResult result = await _executor.ExecuteQueryAsync(sectionSql, detailParams, _options.MaxResultBytes, ct).ConfigureAwait(false);
+                _logger.LogInformation("[tool] get_object_details returned {Count} section rows", result.Rows.Count);
+                return ToolErrors.SuccessWithByteCap(result.Rows, _options.MaxResultBytes, _logger, result.IsTruncated);
+            }
+
             if (typeChar == "U" || typeChar == "V")
             {
                 SqlQueryResult cols = await _executor.ExecuteQueryAsync(columnsSql, detailParams, _options.MaxResultBytes, ct).ConfigureAwait(false);
@@ -401,7 +497,7 @@ public sealed class DatabaseTools
             _logger.LogError("[sql] get_object_details failed: {Message} (code {Number})", ex.Message, ex.Number);
             return ToolErrors.SqlErrorOrConnection(ex);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not McpException)
         {
             _logger.LogError(ex, "[internal] get_object_details unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
             return ToolErrors.Internal(ex);

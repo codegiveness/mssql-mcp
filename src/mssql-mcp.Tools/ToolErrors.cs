@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
+using mssql_mcp.Core;
 using mssql_mcp.Core.Guard;
 using mssql_mcp.Core.Logging;
 using mssql_mcp.Tools.Json;
@@ -182,7 +183,7 @@ internal static class ToolErrors
         return Text(JsonSerializer.Serialize(payload, McpJsonContext.Default.TimeoutPayload), isError: true);
     }
 
-    public static CallToolResult SqlError(SqlException ex)
+    public static CallToolResult SqlError(SqlException ex, NameSuggestions? names = null)
     {
         // ADR-0010 SQL shape. SqlException may carry multiple errors — the first is the most actionable.
         SqlError? first = ex.Errors.Count > 0 ? ex.Errors[0] : null;
@@ -198,6 +199,8 @@ internal static class ToolErrors
             Severity = severity,
             Line = line,
             Procedure = procedure,
+            AvailableColumns = names?.AvailableColumns,
+            SimilarRelations = names?.SimilarRelations,
         };
         return Text(JsonSerializer.Serialize(payload, McpJsonContext.Default.SqlErrorPayload), isError: true);
     }
@@ -205,16 +208,16 @@ internal static class ToolErrors
     /// <summary>
     /// Classifies a <see cref="SqlException"/> and routes to the right ADR-0010 error class:
     /// transient errors → <see cref="ConnectionError(string)"/> (retries exhausted per ADR-0010),
-    /// non-transient → <see cref="SqlError(SqlException)"/>. Severity-25 errors are surfaced
+    /// non-transient → <see cref="SqlError(SqlException, NameSuggestions)"/>. Severity-25 errors are surfaced
     /// as SQL, never fatal to the process.
     /// </summary>
-    public static CallToolResult SqlErrorOrConnection(SqlException ex)
+    public static CallToolResult SqlErrorOrConnection(SqlException ex, NameSuggestions? names = null)
     {
         if (IsTransient(ex))
         {
             return ConnectionError($"{ex.Message} Retries exhausted.");
         }
-        return SqlError(ex);
+        return SqlError(ex, names);
     }
 
     /// <summary>

@@ -18,6 +18,17 @@ All errors follow a consistent JSON envelope: `{"error": "<DISCRIMINATOR>", ...d
 
 All seven classes return `isError: true`. Agents branch on the `error` discriminator field; `SQL` errors additionally let agents parse `code`/`severity` to decide recovery (≤10 warning, 11-16 fixable SQL error, 17-25 server/resource). `PLAN_TOO_LARGE` returns no partial XML; request summary format, narrow the query, or change the byte budget. Zero disables raw XML refusal; summary format does not cap its underlying XML. Cleanup preserves session usability on refusal/cancellation/error paths (ADR-0003).
 
+### Real names in wrong-name errors (v0.6.4)
+
+An agent that guesses a column or table name otherwise needs a separate metadata call and often guesses again. For SQL submitted to `execute_sql` and `explain_query`, the `SQL` shape therefore gains one optional field, omitted (not `null`) when there is nothing certain to add:
+
+- `SQL207` (invalid column): `available_columns: {"tables": [{"schema", "table", "columns", "truncated"}], "truncated"}`
+- `SQL208` (invalid object): `similar_relations: {"relations": [{"schema", "name"}], "truncated"}`
+
+The field names match the sibling `postgresql-sharp-mcp`. SQL Server reports the wrong name and a line but no position, and reports only `id` for `f.id`. ScriptDom therefore resolves every use of that name to its tables, and the catalog decides: a use whose table has the column is valid and is dropped. A use with an uncertain table (CTE, derived table, function, table variable, temporary table, linked server, `MERGE`) adds nothing, and neither does an error raised inside a module or SQL that contains `USE`.
+
+The lookup runs only after such an error, on a separate connection without retries, with a 1-second lock timeout and a 1.5-second deadline. It returns identifiers only, limited by SQL Server metadata visibility for the login, the same names `get_object_details` shows: tables without any permission are left out, but a column-level grant also makes the table's other column names visible. Its failure never replaces the original error.
+
 ## Severity 25 (fatal SQL Server errors)
 
 Surface the error, do **not** exit the process. The agent ran a query that hit a fatal server state — it didn't cause one. Process exit would kill the MCP server for all subsequent calls. Process exit is reserved for `--validate` failures and startup config errors (handled before the MCP loop starts), not tool runtime.
