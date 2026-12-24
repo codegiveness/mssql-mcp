@@ -8,6 +8,10 @@ Restricted-mode `execute_sql` needs a backstop for AST allowlist misses (ScriptD
 
 Restricted-mode `execute_sql` wraps every query in `BEGIN TRANSACTION ... ROLLBACK TRANSACTION` even when the AST allowlist has already approved it as SELECT/WITH only. The transaction rollback is a backstop for AST allowlist misses — the AST allowlist is the primary write-prevention layer, the rollback prevents the commit. Isolation level is SQL Server's default `READ COMMITTED` — agents need consistent reads, not dirty reads. Command timeout defaults to 30s in Restricted mode, 0=unlimited in Unrestricted, overridable via `--query-timeout` CLI flag or `MSSQL_QUERY_TIMEOUT` env var. Every query is prefixed with `/* mssql-mcp */` so DBAs can identify MCP-originated queries in `sys.dm_exec_requests` / `sys.dm_exec_sql_text`.
 
+### Amendment 2026-12-24: wrapper text
+
+The wrapper is `/* mssql-mcp */ BEGIN TRANSACTION; <query>`, followed by `ROLLBACK TRANSACTION` on its own line. Without the semicolon, SQL Server rejected every query that starts with `WITH` (error 156). The query starts on the first line, so the error lines that SQL Server reports match the submitted query.
+
 ## Considered Options
 
 - **No transaction, rely solely on AST allowlist.** Rejected: the allowlist is strong but not infallible. A no-op transaction + rollback on a SELECT costs nothing and catches the edge cases the allowlist might miss.

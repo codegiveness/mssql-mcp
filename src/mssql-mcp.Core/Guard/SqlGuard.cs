@@ -138,7 +138,10 @@ public sealed class SqlGuard : IGuard
                 detail: "[guard] No SELECT/WITH statement found in input."));
         }
 
-        string wrapped = $"{Sentinel}\nBEGIN TRANSACTION\n{sql}\nROLLBACK TRANSACTION";
+        // The semicolon lets the query start with WITH. The query starts on line 1, so error lines
+        // from SQL Server match the submitted text. ROLLBACK needs its own line: the query may end
+        // with a line comment.
+        string wrapped = $"{Sentinel} BEGIN TRANSACTION; {sql}\nROLLBACK TRANSACTION";
         return GuardResult.Accept(wrapped);
     }
 

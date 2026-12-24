@@ -64,6 +64,19 @@ public class ExplainQueryIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    public async Task ExplainQuery_QueryStartingWithWith_ReturnsPlan()
+    {
+        CallToolResult result = await CreatePlanTools(CreateOptions()).ExplainQuery(
+            "WITH o AS (SELECT object_id FROM sys.objects) SELECT object_id FROM o",
+            format: "summary",
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsError ?? false, GetText(result));
+        using JsonDocument doc = JsonDocument.Parse(GetText(result));
+        Assert.True(doc.RootElement.GetProperty("estimated_total_cost").GetDouble() > 0);
+    }
+
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
     public async Task ExplainQuery_RealDb_ReturnsPlanWithCost()
     {
 

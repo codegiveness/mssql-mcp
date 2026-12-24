@@ -47,6 +47,28 @@ public class ExecuteSqlIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    public async Task ExecuteSql_QueryStartingWithWith_ReturnsRows()
+    {
+        CallToolResult result = await CreateRestrictedTools().ExecuteSql(
+            "WITH n AS (SELECT 7 AS Id) SELECT Id FROM n", TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsError ?? false, GetJson(result));
+        using JsonDocument doc = JsonDocument.Parse(GetJson(result));
+        Assert.Equal(7, Assert.Single(doc.RootElement.EnumerateArray()).GetProperty("Id").GetInt32());
+    }
+
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    public async Task ExecuteSql_ErrorLine_IsTheLineOfTheSubmittedQuery()
+    {
+        CallToolResult result = await CreateRestrictedTools().ExecuteSql(
+            "SELECT\n  no_such_column\nFROM sys.objects", TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsError);
+        using JsonDocument doc = JsonDocument.Parse(GetJson(result));
+        Assert.Equal(2, doc.RootElement.GetProperty("line").GetInt32());
+    }
+
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
     public async Task ExecuteSql_SelectFromOwnedTable_ReturnsInsertedRow()
     {
         string tableName = $"mssql_mcp_execute_test_{Guid.NewGuid():N}";
