@@ -1,0 +1,311 @@
+{
+  "instructions": "Microsoft SQL Server tools. Before writing SQL, find tables with list_objects (search matches part of a name) and read columns with get_object_details; its foreign_keys section shows how tables join. Omit database to use the current database; list_databases shows the others. Access mode: restricted. execute_sql accepts only SELECT and WITH statements. When a column or table name is wrong, the error lists the real names: correct the query from it.",
+  "tools": [
+    {
+      "name": "analyze_db_health",
+      "title": "Analyze database health",
+      "description": "Returns summary-level health checks: database size, VLF count, index fragmentation (SAMPLED mode), statistics staleness, active blocking. Drill down with execute_sql for details.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Database name. Defaults to current.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Analyze database health",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "analyze_indexes",
+      "title": "Analyze indexes",
+      "description": "Returns missing index recommendations. If query is provided, analyzes per-query missing indexes. If omitted, returns workload-wide missing indexes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Database name. Defaults to current.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "query": {
+            "description": "SQL query to analyze for missing indexes. Null = workload-wide analysis.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Analyze indexes",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "execute_sql",
+      "title": "Execute SQL",
+      "description": "Executes a T-SQL query. In Restricted mode, only SELECT/WITH statements are allowed (Guard-validated, read-only transaction). In Unrestricted mode, DML/DDL is permitted, commits immediately (no transaction wrapper), and returns status objects with rows_affected (DML) or the affected object name (DDL). Returns rows as a JSON array of objects per ADR-0009.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "description": "The T-SQL query to execute",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql"
+        ]
+      },
+      "annotations": {
+        "title": "Execute SQL",
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "explain_query",
+      "title": "Explain query",
+      "description": "Returns the execution plan for a T-SQL query without executing it. Summary format extracts estimated cost, missing indexes, warnings, and top 5 operations. XML format returns raw SHOWPLAN_XML. Guard validates in both Restricted and Unrestricted modes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "description": "The T-SQL query to get an execution plan for.",
+            "type": "string"
+          },
+          "format": {
+            "description": "Output format: 'summary' (default) or 'xml'.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "sql"
+        ]
+      },
+      "annotations": {
+        "title": "Explain query",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_object_details",
+      "title": "Get object details",
+      "description": "Returns detailed metadata for a specific object: columns (tables/views), parameters (procedures/functions), indexes (tables), triggers. Set section for foreign keys (how tables join), constraints, or the SQL definition of a view, procedure or function instead. Returns OBJECT_NOT_FOUND if the object doesn't exist.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Database name. Defaults to current.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "schema": {
+            "description": "Schema name (e.g. 'dbo').",
+            "type": "string"
+          },
+          "name": {
+            "description": "Object name (e.g. 'Orders').",
+            "type": "string"
+          },
+          "type": {
+            "description": "Object type filter: TABLE, VIEW, PROCEDURE, or FUNCTION. Null = auto-detect.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "section": {
+            "description": "Return one section instead: foreign_keys (tables, both directions), constraints (tables: primary key, unique, check, default), or definition (views, procedures, functions). Null = columns, parameters, indexes and triggers.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "schema",
+          "name"
+        ]
+      },
+      "annotations": {
+        "title": "Get object details",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_top_queries",
+      "title": "Get top queries",
+      "description": "Returns the most expensive queries by CPU, duration, or reads. Uses sys.dm_exec_query_stats. Requires no Query Store.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Database name. Defaults to current.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "order_by": {
+            "description": "Sort order: avg_cpu (default), total_cpu, avg_duration, total_duration, total_logical_reads, execution_count.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "limit": {
+            "description": "Maximum queries to return (default 10, max 100).",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Get top queries",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_databases",
+      "title": "List databases",
+      "description": "Lists all user databases on the SQL Server, marking the current one with is_current. Excludes system databases (master, tempdb, model, msdb) and mssqlsystemresource.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "title": "List databases",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_objects",
+      "title": "List objects",
+      "description": "Lists user objects (excludes system-shipped) in the current or specified database. Filter by schema, type and part of the name. Defaults to 1000 rows.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Database name. Defaults to current.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "schema": {
+            "description": "Schema name to filter by. Null = all schemas.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "type": {
+            "description": "Object type filter: TABLE, VIEW, PROCEDURE, or FUNCTION. Null = all types.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "limit": {
+            "description": "Maximum rows to return (default 1000, max 5000).",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "search": {
+            "description": "Text the object name must contain. Literal, not a LIKE pattern; letter case follows the database collation. Null = all names.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "List objects",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_schemas",
+      "title": "List schemas",
+      "description": "Lists all schemas in the current or specified database, including system schemas. Sorted by schema_id (dbo first).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Database name. Defaults to the current database.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "List schemas",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    }
+  ]
+}

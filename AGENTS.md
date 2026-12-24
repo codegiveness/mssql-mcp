@@ -59,6 +59,10 @@ export MSSQL_CONNECTION_STRING="Server=...;Database=...;User Id=...;Password=...
 dotnet run --project tools/MssqlMcp.RepoTool -- mcp-smoke
 ```
 
+To test a published binary instead of the debug build, add its path: `mcp-smoke <server-executable>`.
+
+`McpContractTests` compares the tool list with `tests/mssql-mcp.Tools.Tests/Contract/*.json`. If it fails, a client-visible name, description, parameter or hint changed. Update the files only when that change is intended.
+
 Expected output:
 
 ```
@@ -68,9 +72,11 @@ Expected output:
 [PASS] list_databases: returned N databases
 === [3] idempotentHint annotations ===
 [PASS] idempotentHint: 8 read-only=true, execute_sql=false
+=== [4] tools/call execute_sql ===
+[PASS] execute_sql: returned the expected row
 
 ================================
-  PASSED: 3  FAILED: 0
+  PASSED: 4  FAILED: 0
 ================================
 ALL CHECKS PASSED
 ```

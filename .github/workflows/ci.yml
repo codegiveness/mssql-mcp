@@ -194,6 +194,15 @@ jobs:
         env:
           MSSQL_CONNECTION_STRING: "Server=localhost;User Id=sa;Password=YourStrong!Passw0rd;Encrypt=True;TrustServerCertificate=True;"
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      # Trimming can remove code that only a real handshake or query reaches.
+      - name: Speak MCP to the published binary and run a query
+        run: dotnet run --project tools/MssqlMcp.RepoTool -- mcp-smoke smoke/mssql-mcp
+        env:
+          MSSQL_CONNECTION_STRING: "Server=localhost;User Id=sa;Password=YourStrong!Passw0rd;Encrypt=True;TrustServerCertificate=True;"
+
   npm-pack:
     runs-on: ubuntu-latest
     needs: build

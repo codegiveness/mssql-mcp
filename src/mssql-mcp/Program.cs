@@ -1,13 +1,9 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using ModelContextProtocol.Server;
 using mssql_mcp.Core;
 using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
 using mssql_mcp.Core.Logging;
 using mssql_mcp.Tools;
 
@@ -72,73 +68,7 @@ catch (InvalidOperationException ex)
 
 LoggingSetup.Configure(builder.Logging, logLevel, options.LogFile, options.LogFileMaxBytes, options.LogFileMaxRolls);
 
-// Both injection shapes share the already-resolved CLI/environment configuration.
-builder.Services.AddSingleton(options);
-builder.Services.AddSingleton(Options.Create(options));
-
-builder.Services.AddSingleton<ISqlExecutor>(sp =>
-    new SqlExecutor(options.ConnectionString, options.QueryTimeout,
-        options.RetryCount, options.RetryIntervalMin, options.RetryIntervalMax,
-        sp.GetRequiredService<ILogger<SqlExecutor>>()));
-
-builder.Services.AddSingleton<IGuard>(sp =>
-    new SqlGuard(options, sp.GetRequiredService<ILogger<SqlGuard>>()));
-
-// Programmatic tool registration (ADR-0017). Replaces WithToolsFromAssembly so the
-// execute_sql annotations can vary by AccessMode at runtime: ReadOnly=false/Destructive=true
-// in Unrestricted mode, ReadOnly=true/Destructive=false in Restricted mode. The [McpServerTool]
-// attributes on the tool classes stay as documentation of intent but are overridden here by
-// McpServerToolCreateOptions (DeriveOptions uses ??=, so passed-in options win over attributes).
-// Each tool is registered as a factory (Func<IServiceProvider, McpServerTool>) so the runtime
-// app provider is passed to McpServerToolCreateOptions.Services, matching the SDK's internal
-// WithToolsFromAssembly behavior. The createTargetFunc resolves the tool class from that same
-// provider per invocation via ActivatorUtilities.CreateInstance.
-bool unrestricted = options.AccessMode == AccessMode.Unrestricted;
-
-static void AddTool<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.PublicConstructors)] TTool>(IServiceCollection services, string methodName, bool? readOnly, bool? destructive, bool idempotent = true)
-    where TTool : class
-{
-    MethodInfo method = typeof(TTool).GetMethod(methodName, BindingFlags.Public | BindingFlags.Instance)
-        ?? throw new InvalidOperationException($"Tool method '{methodName}' not found on {typeof(TTool).Name}.");
-    services.AddSingleton(sp => McpServerTool.Create(
-        method,
-        static r => ActivatorUtilities.CreateInstance(r.Services!, typeof(TTool)),
-        new McpServerToolCreateOptions
-        {
-            Services = sp,
-            ReadOnly = readOnly,
-            Destructive = destructive,
-            Idempotent = idempotent,
-            OpenWorld = false,
-        }));
-}
-
-// Discovery (4) — read-only in both modes.
-AddTool<DatabaseTools>(builder.Services, nameof(DatabaseTools.ListDatabases), readOnly: true, destructive: false);
-AddTool<DatabaseTools>(builder.Services, nameof(DatabaseTools.ListSchemas), readOnly: true, destructive: false);
-AddTool<DatabaseTools>(builder.Services, nameof(DatabaseTools.ListObjects), readOnly: true, destructive: false);
-AddTool<DatabaseTools>(builder.Services, nameof(DatabaseTools.GetObjectDetails), readOnly: true, destructive: false);
-// SQL (2) — execute_sql varies by mode; explain_query is always read-only.
-AddTool<SqlTools>(builder.Services, nameof(SqlTools.ExecuteSql),
-    readOnly: !unrestricted,
-    destructive: unrestricted,
-    idempotent: false);
-AddTool<PlanTools>(builder.Services, nameof(PlanTools.ExplainQuery), readOnly: true, destructive: false);
-// Ops (3) — read-only in both modes.
-AddTool<OpsTools>(builder.Services, nameof(OpsTools.AnalyzeIndexes), readOnly: true, destructive: false);
-AddTool<OpsTools>(builder.Services, nameof(OpsTools.GetTopQueries), readOnly: true, destructive: false);
-AddTool<OpsTools>(builder.Services, nameof(OpsTools.AnalyzeDbHealth), readOnly: true, destructive: false);
-
-builder.Services
-    .AddMcpServer(server => server.ServerInstructions =
-        "Microsoft SQL Server tools. Before writing SQL, find tables with list_objects (search matches part of a name) and read "
-        + "columns with get_object_details; its foreign_keys section shows how tables join. Omit database to use the current database; "
-        + "list_databases shows the others. "
-        + (unrestricted
-            ? "Access mode: unrestricted. execute_sql commits INSERT, UPDATE, DELETE and DDL immediately. "
-            : "Access mode: restricted. execute_sql accepts only SELECT and WITH statements. ")
-        + "When a column or table name is wrong, the error lists the real names: correct the query from it.")
-    .WithStdioServerTransport();
+builder.Services.AddMssqlMcpServer(options).WithStdioServerTransport();
 
 await builder.Build().RunAsync();
 return 0;

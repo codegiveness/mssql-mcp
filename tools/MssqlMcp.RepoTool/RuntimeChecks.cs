@@ -27,9 +27,9 @@ internal static partial class RuntimeChecks
 
     private static async Task<int> SmokeAsync(string root, string[] args)
     {
-        if (args.Length != 0)
+        if (args.Length > 1)
         {
-            throw new ArgumentException("Usage: mcp-smoke");
+            throw new ArgumentException("Usage: mcp-smoke [<server-executable>]");
         }
         RepoContext.LoadDotEnv(root);
         string? connectionString = Environment.GetEnvironmentVariable("MSSQL_CONNECTION_STRING");
@@ -39,7 +39,14 @@ internal static partial class RuntimeChecks
         }
 
         string binaryDirectory = Path.Join(root, "src", "mssql-mcp", "bin", "Debug", "net11.0");
-        string binary = Path.Join(binaryDirectory, OperatingSystem.IsWindows() ? "mssql-mcp.exe" : "mssql-mcp");
+        string binary = args.Length == 1
+            ? Path.GetFullPath(args[0])
+            : Path.Join(binaryDirectory, OperatingSystem.IsWindows() ? "mssql-mcp.exe" : "mssql-mcp");
+        if (args.Length == 1 && !File.Exists(binary))
+        {
+            // Never fall back to a build: the caller asked for this exact artifact.
+            throw new InvalidOperationException($"mcp-smoke: server executable not found: {binary}");
+        }
         if (!File.Exists(binary))
         {
             Console.Error.WriteLine("mcp-smoke: binary not found, building...");
@@ -140,7 +147,27 @@ internal static partial class RuntimeChecks
                 Console.Error.WriteLine($"[FAIL] idempotentHint: {error.Message}");
                 failures++;
             }
-            Console.WriteLine($"\n================================\n  PASSED: {3 - failures}  FAILED: {failures}\n================================");
+
+            Console.WriteLine("=== [4] tools/call execute_sql ===");
+            ProcessResult query = await ProcessRunner.RunAsync("node",
+                [.. inspectorArgs, "--method", "tools/call", "--tool-name", "execute_sql",
+                    "--tool-arg", "sql=SELECT CAST(1.50 AS decimal(5, 2)) AS amount"], root,
+                timeoutSeconds: 60, environment: environment);
+            ProcessRunner.RequireSuccess(query, "execute_sql Inspector invocation");
+            using (JsonDocument rows = ReadTextContent(query.StandardOutput, "execute_sql"))
+            {
+                // Decimals are returned as strings, so this also proves the result serialization.
+                if (rows.RootElement.GetRawText().Contains("\"amount\":\"1.50\"", StringComparison.Ordinal))
+                {
+                    Console.WriteLine("[PASS] execute_sql: returned the expected row");
+                }
+                else
+                {
+                    Console.Error.WriteLine("[FAIL] execute_sql: the expected row is missing");
+                    failures++;
+                }
+            }
+            Console.WriteLine($"\n================================\n  PASSED: {4 - failures}  FAILED: {failures}\n================================");
             if (failures != 0)
             {
                 return 1;
@@ -211,20 +238,30 @@ internal static partial class RuntimeChecks
 
     internal static int ReadDatabaseCount(string json)
     {
-        using JsonDocument response = ParseResponse(json, "list_databases");
+        using JsonDocument databases = ReadTextContent(json, "list_databases");
+        if (databases.RootElement.ValueKind != JsonValueKind.Array || databases.RootElement.GetArrayLength() == 0)
+        {
+            throw new InvalidOperationException("list_databases: expected a nonempty database array.");
+        }
+        return databases.RootElement.GetArrayLength();
+    }
+
+    private static JsonDocument ReadTextContent(string json, string tool)
+    {
+        using JsonDocument response = ParseResponse(json, tool);
         JsonElement root = response.RootElement;
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("result", out JsonElement result)
             || result.ValueKind != JsonValueKind.Object)
         {
-            throw new InvalidOperationException("list_databases: expected an Inspector result object.");
+            throw new InvalidOperationException($"{tool}: expected an Inspector result object.");
         }
         if (result.TryGetProperty("isError", out JsonElement isError) && isError.ValueKind != JsonValueKind.False)
         {
-            throw new InvalidOperationException("list_databases: returned an error or invalid isError flag.");
+            throw new InvalidOperationException($"{tool}: returned an error or invalid isError flag.");
         }
         if (!result.TryGetProperty("content", out JsonElement content) || content.ValueKind != JsonValueKind.Array)
         {
-            throw new InvalidOperationException("list_databases: expected text content.");
+            throw new InvalidOperationException($"{tool}: expected text content.");
         }
         foreach (JsonElement block in content.EnumerateArray())
         {
@@ -235,16 +272,11 @@ internal static partial class RuntimeChecks
             }
             if (!block.TryGetProperty("text", out JsonElement text) || text.ValueKind != JsonValueKind.String)
             {
-                throw new InvalidOperationException("list_databases: text content is missing its text string.");
+                throw new InvalidOperationException($"{tool}: text content is missing its text string.");
             }
-            using JsonDocument databases = ParseResponse(text.GetString()!, "list_databases content");
-            if (databases.RootElement.ValueKind != JsonValueKind.Array || databases.RootElement.GetArrayLength() == 0)
-            {
-                throw new InvalidOperationException("list_databases: expected a nonempty database array.");
-            }
-            return databases.RootElement.GetArrayLength();
+            return ParseResponse(text.GetString()!, $"{tool} content");
         }
-        throw new InvalidOperationException("list_databases: no text content returned.");
+        throw new InvalidOperationException($"{tool}: no text content returned.");
     }
 
     internal static int ParseDuration(string value)
