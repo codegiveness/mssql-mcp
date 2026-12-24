@@ -21,6 +21,7 @@ Every runtime-tunable parameter in mssql-mcp is overridable via an environment v
 | `MSSQL_LOG_FILE` | (stderr only) | (none) | Optional file path for log output (ADR-0011) |
 | `MSSQL_MAX_RESULT_BYTES` | `10485760` (10 MB) | (none) | Result byte-size safety net; `0` disables (ADR-0003) |
 | `MSSQL_RETRY_COUNT` | `3` | (none) | Transient-failure retry count passed to `SqlRetryLogicOption` (ADR-0004) |
+| `MSSQL_RETRY_WRITES` | `false` | `--retry-writes` | Repeat batches that write after a transient failure (ADR-0004, amendment 2026-12-24) |
 | `MSSQL_RETRY_INTERVAL` | `2` seconds | (none) | Min backoff for transient retries (ADR-0004) |
 | `MSSQL_RETRY_INTERVAL_MAX` | `10` seconds | (none) | Max backoff for transient retries (ADR-0004) |
 

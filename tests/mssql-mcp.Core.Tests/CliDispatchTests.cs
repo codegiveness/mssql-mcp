@@ -118,6 +118,17 @@ public class CliDispatchTests
         Assert.Contains("--access-mode", CliDispatch.UsageText);
         Assert.Contains("--query-timeout", CliDispatch.UsageText);
         Assert.Contains("--log-level", CliDispatch.UsageText);
+        Assert.Contains("--retry-writes", CliDispatch.UsageText);
+    }
+
+    [Theory]
+    [InlineData("--retry-writes")]
+    [InlineData("--retry-writes=false")]
+    public void Dispatch_RetryWrites_StartsTheServer(string flag)
+    {
+        Assert.IsType<CliDispatchResult.RunServer>(CliDispatch.Dispatch([flag]));
+        // The bare flag takes no value, so the next token is still checked.
+        Assert.IsType<CliDispatchResult.UnknownArgument>(CliDispatch.Dispatch([flag, "upgrade"]));
     }
 
     [Fact]

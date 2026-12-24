@@ -22,6 +22,7 @@ public static class CliDispatch
           --access-mode          restricted | unrestricted (default: restricted, env: MSSQL_ACCESS_MODE)
           --query-timeout        Per-query timeout in seconds (default: 30, env: MSSQL_QUERY_TIMEOUT)
           --log-level            trace | debug | info | warning | error | critical (default: info, env: MSSQL_LOG_LEVEL)
+          --retry-writes         Repeat a write batch after a transient failure; can write twice (default: false, env: MSSQL_RETRY_WRITES)
 
         To update mssql-mcp:
           npm install -g @codegiveness/mssql-mcp@latest
@@ -76,7 +77,7 @@ public static class CliDispatch
                     versionFound = true;
                     continue;
                 }
-                if (flagPart == MssqlMcpOptions.CliValidate || ValueFlags.Contains(flagPart))
+                if (flagPart is MssqlMcpOptions.CliValidate or MssqlMcpOptions.CliRetryWrites || ValueFlags.Contains(flagPart))
                 {
                     continue;
                 }
@@ -96,7 +97,7 @@ public static class CliDispatch
                 versionFound = true;
                 continue;
             }
-            if (token == MssqlMcpOptions.CliValidate)
+            if (token is MssqlMcpOptions.CliValidate or MssqlMcpOptions.CliRetryWrites)
             {
                 continue;
             }

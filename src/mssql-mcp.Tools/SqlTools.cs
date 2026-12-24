@@ -103,18 +103,20 @@ public sealed class SqlTools
 
         if (!hasNonSelect)
         {
-            return await ExecuteQueryAndSerialize(sql, ct).ConfigureAwait(false);
+            return await ExecuteQueryAndSerialize(sql, ct, writes: statements.Any(s => s.CreatesTable)).ConfigureAwait(false);
         }
 
         return await ExecuteNonQueryAndSerialize(sql, statements, ct).ConfigureAwait(false);
     }
 
-    private async Task<CallToolResult> ExecuteQueryAndSerialize(string sql, CancellationToken ct)
+    private async Task<CallToolResult> ExecuteQueryAndSerialize(string sql, CancellationToken ct, bool writes = false)
     {
         SqlQueryResult result;
         try
         {
-            result = await _executor.ExecuteQueryAsync(sql, _options.MaxResultBytes, ct).ConfigureAwait(false);
+            result = writes
+                ? await _executor.ExecuteWritingQueryAsync(sql, _options.MaxResultBytes, ct).ConfigureAwait(false)
+                : await _executor.ExecuteQueryAsync(sql, _options.MaxResultBytes, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

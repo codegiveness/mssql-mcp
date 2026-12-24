@@ -19,6 +19,7 @@ public sealed class SqlExecutor : ISqlExecutor
     private readonly int _commandTimeout;
     private readonly ILogger<SqlExecutor> _logger;
     private readonly SqlRetryLogicBaseProvider _retryProvider;
+    private readonly SqlRetryLogicBaseProvider _writeRetryProvider;
 
     public SqlExecutor(
         string connectionString,
@@ -26,7 +27,8 @@ public sealed class SqlExecutor : ISqlExecutor
         int retryCount,
         int retryIntervalMin,
         int retryIntervalMax,
-        ILogger<SqlExecutor> logger)
+        ILogger<SqlExecutor> logger,
+        bool retryWrites = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         if (commandTimeout < 0)
@@ -37,6 +39,8 @@ public sealed class SqlExecutor : ISqlExecutor
         _commandTimeout = commandTimeout;
         _logger = logger;
         _retryProvider = BuildRetryProvider(retryCount, retryIntervalMin, retryIntervalMax, logger);
+        // Repeating a batch also repeats the statements that already committed (ADR-0004).
+        _writeRetryProvider = retryWrites ? _retryProvider : SqlConfigurableRetryFactory.CreateNoneRetryProvider();
     }
 
     /// <summary>
@@ -92,13 +96,28 @@ public sealed class SqlExecutor : ISqlExecutor
 
     public async Task<SqlQueryResult> ExecuteQueryAsync(string sql, long maxResultBytes, CancellationToken ct)
     {
-        return await ExecuteQueryAsync(sql, parameters: null, maxResultBytes, ct).ConfigureAwait(false);
+        return await ExecuteQueryAsync(sql, parameters: null, maxResultBytes, _retryProvider, ct).ConfigureAwait(false);
+    }
+
+    public async Task<SqlQueryResult> ExecuteWritingQueryAsync(string sql, long maxResultBytes, CancellationToken ct)
+    {
+        return await ExecuteQueryAsync(sql, parameters: null, maxResultBytes, _writeRetryProvider, ct).ConfigureAwait(false);
     }
 
     public async Task<SqlQueryResult> ExecuteQueryAsync(
         string sql,
         IReadOnlyDictionary<string, object>? parameters,
         long maxResultBytes,
+        CancellationToken ct)
+    {
+        return await ExecuteQueryAsync(sql, parameters, maxResultBytes, _retryProvider, ct).ConfigureAwait(false);
+    }
+
+    private async Task<SqlQueryResult> ExecuteQueryAsync(
+        string sql,
+        IReadOnlyDictionary<string, object>? parameters,
+        long maxResultBytes,
+        SqlRetryLogicBaseProvider commandRetryProvider,
         CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sql);
@@ -110,7 +129,7 @@ public sealed class SqlExecutor : ISqlExecutor
         await using SqlCommand command = new(sql, connection)
         {
             CommandTimeout = _commandTimeout,
-            RetryLogicProvider = _retryProvider,
+            RetryLogicProvider = commandRetryProvider,
         };
 
         if (parameters is { Count: > 0 })
@@ -188,7 +207,7 @@ public sealed class SqlExecutor : ISqlExecutor
         await using SqlCommand command = new(sql, connection)
         {
             CommandTimeout = _commandTimeout,
-            RetryLogicProvider = _retryProvider,
+            RetryLogicProvider = _writeRetryProvider,
         };
 
         return await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);

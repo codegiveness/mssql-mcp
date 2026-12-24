@@ -28,3 +28,9 @@ Row coercion reuses a provider-value scratch array within one query, while each 
 - `list_databases` lets the agent *see* other DBs; switching to them is an end-user config change.
 - Retry defaults hardcoded (retry 3, backoff 2–10s), overridable via env vars `MSSQL_RETRY_COUNT` / `MSSQL_RETRY_INTERVAL` — not on CLI. CLI flags stay focused on the common case.
 - If retries are exhausted, the `SqlException` surfaces to the agent. The agent's natural behavior on a transient error is to retry the tool call, which is correct.
+
+## Amendment 2026-12-24: batches that write are not repeated by default
+
+SqlClient's retry repeats the whole command. In unrestricted mode a batch commits as it runs, so repeating it after a deadlock also repeated the statements that had already committed. A test against SQL Server showed one `INSERT` that wrote two rows. Microsoft's documentation asks for retry only where repeating a command is safe.
+
+Opening a connection and running read-only queries are still retried. A batch with any statement other than `SELECT`, or with `SELECT ... INTO`, runs once, and the agent receives the error. `MSSQL_RETRY_WRITES=true` or `--retry-writes` restores the earlier behaviour for workloads that can be repeated safely.

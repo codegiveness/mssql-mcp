@@ -43,6 +43,23 @@ public class ExecuteSqlUnrestrictedTests
         return Assert.IsType<TextContentBlock>(result.Content[0]).Text;
     }
 
+    [Theory]
+    [InlineData("SELECT 1 AS a", false)]
+    [InlineData("SELECT 1 AS a INTO dbo.Copy", true)]
+    [InlineData("SELECT 1 AS a; SELECT 1 AS a INTO dbo.Copy", true)]
+    public async Task Unrestricted_SelectInto_IsSentAsAWrite(string sql, bool writes)
+    {
+        ISqlExecutor executor = Substitute.For<ISqlExecutor>();
+        executor.ExecuteQueryAsync(sql, Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
+        executor.ExecuteWritingQueryAsync(sql, Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
+
+        CallToolResult result = await CreateTools(executor).ExecuteSql(sql, CancellationToken.None);
+
+        Assert.Equal("[]", GetText(result));
+        await executor.Received(writes ? 1 : 0).ExecuteWritingQueryAsync(sql, Arg.Any<long>(), Arg.Any<CancellationToken>());
+        await executor.Received(writes ? 0 : 1).ExecuteQueryAsync(sql, Arg.Any<long>(), Arg.Any<CancellationToken>());
+    }
+
     // ---------- DML returns status objects ----------
 
     [Fact]
