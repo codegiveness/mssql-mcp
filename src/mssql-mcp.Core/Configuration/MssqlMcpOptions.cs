@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Data.SqlClient;
 
 namespace mssql_mcp.Core.Configuration;
 
@@ -122,6 +123,7 @@ public sealed class MssqlMcpOptions
             throw new InvalidOperationException(
                 "[startup] Missing SQL Server connection string. Set MSSQL_CONNECTION_STRING env var or pass --connection-string.");
         }
+        RejectUnsupportedAuthentication(resolvedConnStr);
         options.ConnectionString = resolvedConnStr;
 
         // Access mode: CLI > env > default (Restricted).
@@ -295,6 +297,48 @@ public sealed class MssqlMcpOptions
         {
             throw new InvalidOperationException(
                 $"[startup] Retry interval min ({options.RetryIntervalMin}s) must be strictly less than max ({options.RetryIntervalMax}s).");
+        }
+    }
+
+    /// <summary>
+    /// Returns the value flag that has no value, or null. A value flag takes the next token, so
+    /// only the last token can be left without one. <see cref="Parse"/> ignores such a flag.
+    /// </summary>
+    public static string? FindFlagWithoutValue(string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (CliDispatch.ValueFlags.Contains(args[i]) && ++i == args.Length)
+            {
+                return args[i - 1];
+            }
+        }
+        return null;
+    }
+
+    // Without the Entra extension package, SqlClient tells the user to install it at login,
+    // which the packaged server cannot do. The message must not include the connection string.
+    private static void RejectUnsupportedAuthentication(string connectionString)
+    {
+        SqlAuthenticationMethod authentication;
+        try
+        {
+            authentication = new SqlConnectionStringBuilder(connectionString).Authentication;
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException or KeyNotFoundException)
+        {
+            // An invalid connection string is reported by SqlClient when a connection opens.
+            return;
+        }
+
+        if (authentication is not (SqlAuthenticationMethod.NotSpecified or SqlAuthenticationMethod.SqlPassword))
+        {
+            throw new InvalidOperationException(
+                "[startup] Unsupported authentication method in the connection string. "
+                + "This build supports SQL password and Windows Integrated Authentication only. "
+                + "See the Authentication section of the README.");
         }
     }
 

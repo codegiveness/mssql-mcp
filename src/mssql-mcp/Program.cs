@@ -27,16 +27,39 @@ switch (dispatch)
 }
 
 // CRITICAL: stdout is the MCP JSON-RPC transport — all logging MUST go to stderr.
+// Libraries write stray text to Console.Out (SqlClient warns there about old TLS versions),
+// so it goes to stderr. The stdio transport opens the raw stdout stream and is not affected.
+Console.SetOut(Console.Error);
+
 // Configuration is parsed below from CLI args and environment variables; default host
 // configuration would only add unused appsettings file watchers and logging providers.
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(
     new HostApplicationBuilderSettings { DisableDefaults = true });
+
+// A warning, not an error: a client setup with such a flag has always started.
+if (MssqlMcpOptions.FindFlagWithoutValue(args) is { } ignoredFlag)
+{
+    Console.Error.WriteLine($"[startup] {ignoredFlag} has no value and is ignored.");
+}
 
 // Parse options (env + CLI precedence per ADR-0015). Fail fast on invalid config.
 MssqlMcpOptions options;
 try
 {
     options = MssqlMcpOptions.Parse(args, Environment.GetEnvironmentVariables());
+}
+catch (InvalidOperationException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 1;
+}
+
+// Parse log level (CLI > env > default "info"). Fail fast on invalid value per ADR-0015.
+// Before --validate, so that a setup which validates can also start.
+LogLevel logLevel;
+try
+{
+    logLevel = LogLevelParser.Parse(options.LogLevel);
 }
 catch (InvalidOperationException ex)
 {
@@ -54,21 +77,30 @@ if (options.Validate)
     return ok ? 0 : 1;
 }
 
-// Parse log level (CLI > env > default "info"). Fail fast on invalid value per ADR-0015.
-LogLevel logLevel;
-try
-{
-    logLevel = LogLevelParser.Parse(options.LogLevel);
-}
-catch (InvalidOperationException ex)
-{
-    Console.Error.WriteLine(ex.Message);
-    return 1;
-}
-
 LoggingSetup.Configure(builder.Logging, logLevel, options.LogFile, options.LogFileMaxBytes, options.LogFileMaxRolls);
 
 builder.Services.AddMssqlMcpServer(options).WithStdioServerTransport();
 
-await builder.Build().RunAsync();
+IHost host;
+try
+{
+    host = builder.Build();
+}
+catch (InvalidOperationException ex)
+{
+    // The log file is opened here, when the host creates its logger providers.
+    Console.Error.WriteLine(ex.Message);
+    return 1;
+}
+
+try
+{
+    await host.RunAsync();
+}
+catch (Exception ex) when (ex is not OutOfMemoryException)
+{
+    // RunAsync throws when the transport fails, for example when stdin cannot be read.
+    Console.Error.WriteLine("mssql-mcp: the server stopped after an error: " + PasswordObfuscator.Obfuscate(ex.Message));
+    return 1;
+}
 return 0;

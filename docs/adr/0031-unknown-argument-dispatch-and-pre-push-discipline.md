@@ -105,3 +105,11 @@ If any check fails, the push is blocked. No exceptions.
 ## Amendment (2026-11-19)
 
 `AGENTS.md` and `CLAUDE.md` are now tracked project files: `AGENTS.md` is the shared guide for every agent, and `CLAUDE.md` imports it for Claude Code. Neither is gitignored any more, which makes decision 4 stricter, not weaker: they must never hold secrets. Maintainer-local workflow lives in the gitignored `.omp/` directory. Secrets still live only in `.env`.
+
+## Amendment 2026-12-24: startup failures end cleanly
+
+- A value flag as the last argument (`--access-mode`) is still ignored, because existing client setups must keep starting, but a `[startup]` warning names the flag. The empty form `--flag=` behaves as before: it selects the default, also when the matching environment variable is set (the connection string variable still wins).
+- `--validate` checks the log level before it connects.
+- A log file that cannot be opened and an `Authentication=Active Directory ...` connection string are `[startup]` errors with exit code 1.
+- A transport failure, such as unreadable standard input, prints one `mssql-mcp:` line and exits with code 1.
+- `Console.Out` points to standard error while the server runs, so only the protocol writes to standard output.
