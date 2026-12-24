@@ -80,7 +80,7 @@ public static class SqlNestingLimit
     internal static T RunWithParserStack<T>(Func<T> work)
     {
         // The task carries the result or the original exception to the calling thread.
-        Task<T> task = new(work);
+        using Task<T> task = new(work);
         Thread thread = new(() => task.RunSynchronously(TaskScheduler.Default), ParserStackBytes)
         {
             IsBackground = true,
