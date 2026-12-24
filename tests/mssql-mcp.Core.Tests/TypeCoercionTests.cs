@@ -1,5 +1,7 @@
 using System.Data.SqlTypes;
+using System.Globalization;
 using System.Text.Json;
+using Microsoft.Data.SqlTypes;
 
 namespace mssql_mcp.Core.Tests;
 
@@ -181,7 +183,7 @@ public class TypeCoercionTests
         object? coerced = TypeCoercion.Coerce(value);
         string json = JsonSerializer.Serialize(coerced, JsonOptions);
         // JSON string — not a bare number.
-        Assert.Equal("\"" + long.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"", json);
+        Assert.Equal("\"" + long.MaxValue.ToString(CultureInfo.InvariantCulture) + "\"", json);
     }
 
     [Fact]
@@ -193,4 +195,45 @@ public class TypeCoercionTests
         // JSON number, not a string.
         Assert.Equal("42", json);
     }
+
+    [Fact]
+    public void Coerce_Vector_ReturnsTheTextSqlServerUses()
+    {
+        // Expected text taken from CAST(v AS varchar(max)) on SQL Server 2025.
+        SqlVector<float> vector = new(new float[] { 1, -2.5f, 0, 0.1f, float.MaxValue, float.Epsilon, 100_000_000, 1e-7f, 123456.79f });
+
+        Assert.Equal(
+            "[1.0000000e+000,-2.5000000e+000,0.0000000e+000,1.0000000e-001,3.4028235e+038,1.4012985e-045,1.0000000e+008,1.0000000e-007,1.2345679e+005]",
+            TypeCoercion.Coerce(vector));
+    }
+
+    [Fact]
+    public void Coerce_Vector_KeepsEveryValueInAnyCulture()
+    {
+        // Some of these need nine digits, one more than SQL Server prints.
+        Random random = new(1);
+        float[] values =
+        [
+            .. Enumerable.Range(0, 2_100)
+                .Select(_ => BitConverter.Int32BitsToSingle(random.Next(int.MinValue, int.MaxValue)))
+                .Where(float.IsFinite)
+                .Take(1_998), // The most a vector holds.
+        ];
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+        try
+        {
+            string text = Assert.IsType<string>(TypeCoercion.Coerce(new SqlVector<float>(values)));
+
+            float[]? parsed = JsonSerializer.Deserialize<float[]>(text);
+            Assert.Equal(values, parsed);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Coerce_NullVector_ReturnsNull() => Assert.Null(TypeCoercion.Coerce(SqlVector<float>.CreateNull(3)));
 }
