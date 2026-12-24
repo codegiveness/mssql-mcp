@@ -8,6 +8,11 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- A known vulnerability in any direct or transitive package stops the restore (NU1901-NU1904
+         are errors through TreatWarningsAsErrors). Policy: docs/security-posture.md. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
     <!-- Distro SDK library-packs may repackage NuGet artifacts with different hashes. -->
     <DisableImplicitLibraryPacksFolder>true</DisableImplicitLibraryPacksFolder>
     <AnalysisLevel>latest-recommended</AnalysisLevel>

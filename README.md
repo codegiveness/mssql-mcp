@@ -104,6 +104,8 @@ The Quick start above covers the common path. This section covers platform detai
 | `osx-arm64` | yes | `.tar.gz` | Apple Silicon |
 | `win-x64` | yes | `.zip` | Single-file, untrimmed; no .NET runtime required |
 
+The x64 builds need a processor with the x86-64-v2 instruction set (SSE4.2 and POPCNT), which .NET 11 [requires](https://learn.microsoft.com/en-us/dotnet/core/compatibility/jit/11/minimum-hardware-requirements). See [Server stops at startup on an old or virtual CPU](#server-stops-at-startup-on-an-old-or-virtual-cpu).
+
 All platforms use managed SNI; native SNI assets are explicitly excluded from every archive and the NuGet tool package. Windows selects SqlClient's [managed networking switch](https://github.com/dotnet/SqlClient/blob/v7.1.2/BUILDGUIDE.md#using-managed-sni-on-windows). The `dotnet tool install` package is framework-dependent and requires the .NET 11 runtime. See [Architecture & decisions](#architecture--decisions).
 
 The Entra authentication extension was removed from unreleased builds because its
@@ -771,6 +773,12 @@ Diagnosis steps:
 3. **Restart the harness.** Most harnesses read config only at startup. Fully quit (not just minimize) and reopen.
 4. **Check that `npx` is on the harness's PATH.** Some harnesses don't inherit your shell's PATH. If `npx` isn't found, use the absolute path (run `which npx` to find it) or switch to `dotnet tool install` and use `"command": "mssql-mcp"`.
 5. **Check harness logs** — see [Per-harness log locations](#per-harness-log-locations) below.
+
+### Server stops at startup on an old or virtual CPU
+
+Symptom: the server exits at once with `The current CPU is missing one or more of the baseline instruction sets`.
+
+The x64 builds need x86-64-v2 (SSE4.2 and POPCNT). In a virtual machine, choose a CPU model that exposes these instructions, for example the host CPU model instead of a generic one. A physical processor without them cannot run this version.
 
 ### Connection failed / login failed
 
