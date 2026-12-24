@@ -71,6 +71,10 @@ mssql-mcp.Core  ←── mssql-mcp.Tools  ←── mssql-mcp (App)
 - **Tools**: `ModelContextProtocol` (ADR-0008), `mssql-mcp.Core`. Tool classes only — no business logic, no SQL execution.
 - **App**: `Microsoft.Extensions.Hosting`, `mssql-mcp.Tools`, `mssql-mcp.Core`. DI wiring, logging setup, stdio transport, CLI arg parsing, npm entrypoint.
 
+## Amendment 2026-12-24: server definition in Tools
+
+The services, the nine tool registrations, their annotations and the server instructions moved from `Program.cs` to `McpServerSetup.AddMssqlMcpServer` in `mssql-mcp.Tools`. The app keeps the command line, logging and the stdio transport. Tests can therefore start the same server definition over an in-memory transport.
+
 ## Naming
 
 - Solution: `mssql-mcp.sln` (root)

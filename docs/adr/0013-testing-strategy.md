@@ -52,3 +52,9 @@ Tagged `[Trait("Category", "Integration")]`. Skipped unless `INTEGRATION=true` e
 ## 2026-11-19 amendment
 
 The repository moved to .NET 11 (SDK 11.0.100). Microsoft Testing Platform remains selected in `global.json`; xUnit.v3 is 4.0.3 and `Microsoft.NET.Test.Sdk` is 18.12.0. The ".NET 10 SDK" wording above records the original decision.
+
+## 2026-12-24 amendment: the MCP contract is pinned
+
+`McpContractTests` starts the real server definition over an in-memory transport, without a database. It compares the instructions and every tool's name, description, parameters and hints with `tests/mssql-mcp.Tools.Tests/Contract/*.json`, once for each access mode. A difference fails the test, so a change that clients can see is always a reviewed change of these files.
+
+`mcp-smoke` also runs a query through `execute_sql`. It accepts the path of a server executable, and CI uses that to speak MCP to the published, trimmed Linux binary against SQL Server. The approach follows the `InMemoryTransport` sample of [modelcontextprotocol/csharp-sdk](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/InMemoryTransport).

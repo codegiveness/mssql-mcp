@@ -22,6 +22,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="..\IntegrationEnvironment.cs" Link="IntegrationEnvironment.cs" />
+    <None Include="Contract\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\.config\coverage.testconfig.json" Link="testconfig.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
