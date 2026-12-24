@@ -129,6 +129,7 @@ public class OpsIntegrationTests
     {
         string first = "IndexScopeA_" + Guid.NewGuid().ToString("N");
         string second = "IndexScopeB_" + Guid.NewGuid().ToString("N");
+        string[] databases = [first, second];
         string table = "Scoped_" + Guid.NewGuid().ToString("N");
         string query = MissingIndexQuery(table);
         await using SqlConnection connection = new(ConnectionString);
@@ -136,7 +137,7 @@ public class OpsIntegrationTests
         string original = connection.Database;
         try
         {
-            foreach (string database in (string[])[first, second])
+            foreach (string database in databases)
             {
                 await ExecuteAsync(connection, $"CREATE DATABASE [{database}];");
                 await connection.ChangeDatabaseAsync(database, TestContext.Current.CancellationToken);
@@ -161,7 +162,7 @@ public class OpsIntegrationTests
         finally
         {
             await connection.ChangeDatabaseAsync(original, CancellationToken.None);
-            foreach (string database in (string[])[first, second])
+            foreach (string database in databases)
             {
                 await ExecuteAsync(connection, $"""
                     IF DB_ID(N'{database}') IS NOT NULL

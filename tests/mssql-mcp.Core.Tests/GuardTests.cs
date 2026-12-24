@@ -709,16 +709,15 @@ public class GuardTests
     public void FuzzCorpusPassesThroughTheGuardAndClassifier()
     {
         DirectoryInfo? root = new(AppContext.BaseDirectory);
-        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "fuzz", "corpus")))
+        while (root is not null && !Directory.Exists(Path.Join(root.FullName, "fuzz", "corpus")))
         {
             root = root.Parent;
         }
         Assert.NotNull(root);
-        string[] files = Directory.GetFiles(Path.Combine(root.FullName, "fuzz", "corpus"));
+        string[] files = Directory.GetFiles(Path.Join(root.FullName, "fuzz", "corpus"));
         Assert.NotEmpty(files);
-        foreach (string file in files)
+        foreach (string sql in files.Select(File.ReadAllText))
         {
-            string sql = File.ReadAllText(file);
             Assert.NotEqual("nesting_too_deep", CreateGuard().Validate(sql).Rejection?.Rule);
             _ = StatementClassifier.Classify(sql);
         }
