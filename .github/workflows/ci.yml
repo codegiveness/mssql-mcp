@@ -136,9 +136,9 @@ jobs:
           global-json-file: global.json
 
       - name: Restore locked self-contained dependencies (linux-x64)
-        run: dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true --lock-file-path packages.linux-x64.lock.json --locked-mode
+        run: dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-x64 --lock-file-path packages.linux-x64.lock.json --locked-mode
       - name: Build self-contained binary (linux-x64)
-        run: dotnet publish src/mssql-mcp -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true --no-restore -o smoke
+        run: dotnet publish src/mssql-mcp -c Release -r linux-x64 --no-restore -o smoke
 
       - name: Verify --version exits 0
         run: ./smoke/mssql-mcp --version
@@ -235,9 +235,9 @@ jobs:
       # --ignore-scripts in a temp dir. The shim must resolve the optional dep
       # and exec the binary. This proves the install works without postinstall.
       - name: Restore locked self-contained dependencies (linux-x64)
-        run: dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true --lock-file-path packages.linux-x64.lock.json --locked-mode
+        run: dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-x64 --lock-file-path packages.linux-x64.lock.json --locked-mode
       - name: Build self-contained binary (linux-x64)
-        run: dotnet publish src/mssql-mcp -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true --no-restore -o smoke
+        run: dotnet publish src/mssql-mcp -c Release -r linux-x64 --no-restore -o smoke
 
       - name: Stage binary into per-platform package
         run: cp smoke/mssql-mcp npm/platforms/linux-x64/mssql-mcp && chmod 755 npm/platforms/linux-x64/mssql-mcp

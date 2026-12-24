@@ -130,6 +130,23 @@ This regression guard would have caught issue #44 before any user hit it. It run
 
 `mssql-mcp.slnx` is the only solution file. With both `mssql-mcp.sln` and `mssql-mcp.slnx` in the root, a plain `dotnet build` stopped with MSB1011, and the two lists could drift apart. The fuzz project is now part of the solution, so the build, the format check, CodeQL's restore and the SBOM cover it. The SBOM gains its three packages: `SharpFuzz`, `SharpFuzz.Common` and `dnlib`. They are not shipped. Older ADRs that name `mssql-mcp.sln` mean this file.
 
+## Amendment 2026-12-24: precompiled binaries, settings in the project
+
+The publish settings of all RIDs are in `src/mssql-mcp/mssql-mcp.csproj`, under a condition on the RID. The workflows and the Dockerfile no longer repeat them, and a local publish gives the shipped result. The approach follows [postgresql-sharp-mcp](https://github.com/codegiveness/postgresql-sharp-mcp).
+
+The Linux and macOS binaries are now also compiled with ReadyToRun. An MCP client starts the server for each session, so start time is what users notice. Measured on linux-x64 with SQL Server 2022, all single-file, median of 7 starts up to `tools/list`:
+
+| Build | Compressed | Start | First query |
+|---|---|---|---|
+| Full trimming (before) | 11 MB | 566 ms | 562 ms |
+| Full trimming and ReadyToRun (chosen) | 25 MB | 99 ms | 112 ms |
+| Partial trimming and ReadyToRun (postgresql-sharp-mcp) | 36 MB | 93 ms | 117 ms |
+
+- Partial trimming was rejected: it is larger without being faster, and the source-generated JSON does not need it.
+- Trim warnings as errors, as in postgresql-sharp-mcp, are not possible: IL2104 comes from inside `Microsoft.Data.SqlClient` and `System.Configuration.ConfigurationManager`. CI runs an MCP handshake and a real query on the published binary instead.
+- `Directory.Build.targets` pins the trimmer package that the lock files record, so a new SDK patch does not break locked restores.
+- `win-x64` and the .NET tool package are unchanged.
+
 ## Amendment 2026-11-19: Windows RID is self-contained
 
 The RID matrix row for `win-x64` is now `✅` self-contained (single-file, untrimmed, managed SNI, native SNI excluded; see ADR-0002). The release workflow step is `Build win-x64` with `-p:SelfContained=true --self-contained true`. Windows npm users therefore no longer need a .NET runtime; the "framework-dependent binary" consequence above is historical. The NuGet `dotnet tool` still needs the .NET 11 runtime.

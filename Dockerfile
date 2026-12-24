@@ -1,14 +1,13 @@
-# Self-contained, single-file, trimmed linux-musl-x64 build of mssql-mcp.
+# Self-contained, single-file, trimmed and precompiled linux-musl-x64 build of mssql-mcp.
+# The publish settings are in src/mssql-mcp/mssql-mcp.csproj.
 # All platforms use managed SNI per ADR-0002. Restricted Entra broker and native
 # Windows SNI assets are excluded from distribution.
 FROM mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS build
 WORKDIR /src
 COPY . .
 RUN dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-musl-x64 \
-        -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true \
         --lock-file-path packages.linux-musl-x64.lock.json --locked-mode && \
-    dotnet publish src/mssql-mcp -c Release -r linux-musl-x64 --self-contained true --no-restore \
-        -p:PublishSingleFile=true -p:PublishTrimmed=true -o /app
+    dotnet publish src/mssql-mcp -c Release -r linux-musl-x64 --no-restore -o /app
 
 # SqlClient requires non-invariant globalization; the extra image supplies ICU.
 FROM mcr.microsoft.com/dotnet/runtime-deps:11.0.1-alpine3.24-extra-amd64@sha256:2a8693dd9fd0250b1e6b59fcbad20c6b018ad9865a512975a05809310fc30786
