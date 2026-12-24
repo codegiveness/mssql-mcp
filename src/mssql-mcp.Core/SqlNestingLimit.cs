@@ -2,7 +2,7 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Bounds the work ScriptDom's full parse can do, before it runs. The parser backtracks on

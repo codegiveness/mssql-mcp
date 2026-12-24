@@ -1,7 +1,7 @@
 using System.Collections;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core.Configuration;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for MssqlMcpOptions.Parse — env+CLI precedence and validation per ADR-0015.
@@ -10,7 +10,7 @@ public class OptionsTests
 {
     private static IDictionary EmptyEnv => new Hashtable();
 
-    private static IDictionary Env(params (string key, string value)[] pairs)
+    private static Hashtable Env(params (string key, string value)[] pairs)
     {
         var dict = new Hashtable(StringComparer.OrdinalIgnoreCase);
         foreach ((string key, string value) in pairs)
@@ -21,7 +21,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_MissingConnectionString_ThrowsWithClearMessage()
+    public void ParseMissingConnectionStringThrowsWithClearMessage()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
             MssqlMcpOptions.Parse([], EmptyEnv));
@@ -30,7 +30,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_CliConnectionString_UsedWhenEnvNotSet()
+    public void ParseCliConnectionStringUsedWhenEnvNotSet()
     {
         var options = MssqlMcpOptions.Parse(
             ["--connection-string", "Server=localhost;Database=Test;"],
@@ -39,7 +39,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvConnectionString_WinsOverCli()
+    public void ParseEnvConnectionStringWinsOverCli()
     {
         var env = Env(("MSSQL_CONNECTION_STRING", "Server=env;Database=Env;"));
         var options = MssqlMcpOptions.Parse(
@@ -49,7 +49,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_ConnectionString_EqualsForm_Parsed()
+    public void ParseConnectionStringEqualsFormParsed()
     {
         var options = MssqlMcpOptions.Parse(
             ["--connection-string=Server=eq;Database=Eq;"],
@@ -62,7 +62,7 @@ public class OptionsTests
     [InlineData(null, "true", true)]
     [InlineData("--retry-writes", null, true)]
     [InlineData("--retry-writes=false", "true", false)]
-    public void Parse_RetryWrites_CliWinsOverEnv_AndDefaultsToOff(string? flag, string? env, bool expected)
+    public void ParseRetryWritesCliWinsOverEnvAndDefaultsToOff(string? flag, string? env, bool expected)
     {
         var variables = new Dictionary<string, string>();
         if (env is not null)
@@ -78,7 +78,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_RetryWrites_RejectsOtherValues()
+    public void ParseRetryWritesRejectsOtherValues()
     {
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => MssqlMcpOptions.Parse(
             ["--connection-string", "Server=x;", "--retry-writes=maybe"], new Dictionary<string, string>()));
@@ -86,7 +86,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_Defaults_Applied()
+    public void ParseDefaultsApplied()
     {
         var options = MssqlMcpOptions.Parse(
             ["--connection-string", "Server=x;"],
@@ -104,7 +104,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvLogFileMaxBytes_Applied()
+    public void ParseEnvLogFileMaxBytesApplied()
     {
         var env = Env(("MSSQL_LOG_FILE_MAX_BYTES", "1024"));
         var options = MssqlMcpOptions.Parse(
@@ -114,7 +114,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvLogFileMaxBytes_Zero_DisablesRotation()
+    public void ParseEnvLogFileMaxBytesZeroDisablesRotation()
     {
         var env = Env(("MSSQL_LOG_FILE_MAX_BYTES", "0"));
         var options = MssqlMcpOptions.Parse(
@@ -124,7 +124,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvLogFileMaxBytes_Negative_Throws()
+    public void ParseEnvLogFileMaxBytesNegativeThrows()
     {
         var env = Env(("MSSQL_LOG_FILE_MAX_BYTES", "-1"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -137,7 +137,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvLogFileMaxBytes_InvalidValue_Throws()
+    public void ParseEnvLogFileMaxBytesInvalidValueThrows()
     {
         var env = Env(("MSSQL_LOG_FILE_MAX_BYTES", "abc"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -149,7 +149,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvLogFileMaxRolls_Applied()
+    public void ParseEnvLogFileMaxRollsApplied()
     {
         var env = Env(("MSSQL_LOG_FILE_MAX_ROLLS", "5"));
         var options = MssqlMcpOptions.Parse(
@@ -159,7 +159,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvLogFileMaxRolls_Negative_Throws()
+    public void ParseEnvLogFileMaxRollsNegativeThrows()
     {
         var env = Env(("MSSQL_LOG_FILE_MAX_ROLLS", "-1"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -172,7 +172,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvLogFileMaxRolls_InvalidValue_Throws()
+    public void ParseEnvLogFileMaxRollsInvalidValueThrows()
     {
         var env = Env(("MSSQL_LOG_FILE_MAX_ROLLS", "abc"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -184,7 +184,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_CliAccessMode_WinsOverEnv()
+    public void ParseCliAccessModeWinsOverEnv()
     {
         var env = Env(("MSSQL_ACCESS_MODE", "restricted"));
         var options = MssqlMcpOptions.Parse(
@@ -194,7 +194,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvAccessMode_Applied()
+    public void ParseEnvAccessModeApplied()
     {
         var env = Env(("MSSQL_ACCESS_MODE", "unrestricted"));
         var options = MssqlMcpOptions.Parse(
@@ -209,7 +209,7 @@ public class OptionsTests
     [InlineData("2")]
     [InlineData("-1")]
     [InlineData("Restricted, Unrestricted")]
-    public void Parse_AccessModeRejectsNumericAndCombinedValues(string mode)
+    public void ParseAccessModeRejectsNumericAndCombinedValues(string mode)
     {
         Assert.Throws<InvalidOperationException>(() => MssqlMcpOptions.Parse(
             ["--connection-string", "Server=x;", "--access-mode", mode], EmptyEnv));
@@ -220,7 +220,7 @@ public class OptionsTests
     [Theory]
     [InlineData("  ReStRiCtEd  ", AccessMode.Restricted)]
     [InlineData("  UnReStRiCtEd  ", AccessMode.Unrestricted)]
-    public void Parse_AccessModeAcceptsNamesWithWhitespaceAndCase(string mode, AccessMode expected)
+    public void ParseAccessModeAcceptsNamesWithWhitespaceAndCase(string mode, AccessMode expected)
     {
         var options = MssqlMcpOptions.Parse(
             ["--connection-string", "Server=x;", "--access-mode", mode], EmptyEnv);
@@ -228,7 +228,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_CliQueryTimeout_WinsOverEnv()
+    public void ParseCliQueryTimeoutWinsOverEnv()
     {
         var env = Env(("MSSQL_QUERY_TIMEOUT", "60"));
         var options = MssqlMcpOptions.Parse(
@@ -238,7 +238,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_UnrestrictedMode_DefaultTimeoutIsZero()
+    public void ParseUnrestrictedModeDefaultTimeoutIsZero()
     {
         var env = Env(("MSSQL_ACCESS_MODE", "unrestricted"));
         var options = MssqlMcpOptions.Parse(
@@ -248,7 +248,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_InvalidAccessMode_Throws()
+    public void ParseInvalidAccessModeThrows()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
             MssqlMcpOptions.Parse(
@@ -261,7 +261,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_InvalidEnvAccessMode_Throws()
+    public void ParseInvalidEnvAccessModeThrows()
     {
         var env = Env(("MSSQL_ACCESS_MODE", "nonsense"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -273,7 +273,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_InvalidQueryTimeout_Throws()
+    public void ParseInvalidQueryTimeoutThrows()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
             MssqlMcpOptions.Parse(
@@ -284,7 +284,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_NegativeQueryTimeout_Throws()
+    public void ParseNegativeQueryTimeoutThrows()
     {
         Assert.Throws<InvalidOperationException>(() =>
             MssqlMcpOptions.Parse(
@@ -293,7 +293,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_CliLogLevel_WinsOverEnv()
+    public void ParseCliLogLevelWinsOverEnv()
     {
         var env = Env(("MSSQL_LOG_LEVEL", "info"));
         var options = MssqlMcpOptions.Parse(
@@ -303,7 +303,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvLogFile_Applied()
+    public void ParseEnvLogFileApplied()
     {
         var env = Env(("MSSQL_LOG_FILE", "/var/log/mssql-mcp.log"));
         var options = MssqlMcpOptions.Parse(
@@ -313,7 +313,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvMaxResultBytes_Applied()
+    public void ParseEnvMaxResultBytesApplied()
     {
         var env = Env(("MSSQL_MAX_RESULT_BYTES", "5242880"));
         var options = MssqlMcpOptions.Parse(
@@ -323,7 +323,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvRetryCount_Applied()
+    public void ParseEnvRetryCountApplied()
     {
         var env = Env(("MSSQL_RETRY_COUNT", "5"));
         var options = MssqlMcpOptions.Parse(
@@ -333,7 +333,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvRetryInterval_Applied()
+    public void ParseEnvRetryIntervalApplied()
     {
         var env = Env(("MSSQL_RETRY_INTERVAL", "5"));
         var options = MssqlMcpOptions.Parse(
@@ -343,7 +343,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvRetryIntervalMax_Applied()
+    public void ParseEnvRetryIntervalMaxApplied()
     {
         var env = Env(("MSSQL_RETRY_INTERVAL", "3"), ("MSSQL_RETRY_INTERVAL_MAX", "20"));
         var options = MssqlMcpOptions.Parse(
@@ -354,7 +354,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvRetryIntervalMax_InvalidValue_Throws()
+    public void ParseEnvRetryIntervalMaxInvalidValueThrows()
     {
         var env = Env(("MSSQL_RETRY_INTERVAL_MAX", "abc"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -365,7 +365,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void Parse_EnvVarNames_CaseInsensitive()
+    public void ParseEnvVarNamesCaseInsensitive()
     {
         var env = Env(("mssql_connection_string", "Server=lower;"));
         var options = MssqlMcpOptions.Parse([], env);
@@ -377,7 +377,7 @@ public class OptionsTests
     [InlineData("--access-mode")]
     [InlineData("--query-timeout")]
     [InlineData("--log-level")]
-    public void FindFlagWithoutValue_ValueFlagAtTheEnd_NamesTheFlag_AndParseIgnoresIt(string flag)
+    public void FindFlagWithoutValueNamesATrailingFlagThatParseIgnores(string flag)
     {
         var options = MssqlMcpOptions.Parse([flag], Env(("MSSQL_CONNECTION_STRING", "Server=x;")));
 
@@ -391,7 +391,7 @@ public class OptionsTests
     [InlineData("Server=x;Authentication=Active Directory Default")]
     [InlineData("Server=x;authentication = ActiveDirectoryManagedIdentity")]
     [InlineData("Server=x;Authentication=\"active directory integrated\"")]
-    public void Parse_EntraAuthentication_IsRefusedWithoutRepeatingTheConnectionString(string connectionString)
+    public void ParseEntraAuthenticationIsRefusedWithoutRepeatingTheConnectionString(string connectionString)
     {
         var ex = Assert.Throws<InvalidOperationException>(
             () => MssqlMcpOptions.Parse([], Env(("MSSQL_CONNECTION_STRING", connectionString))));
@@ -403,14 +403,14 @@ public class OptionsTests
     [InlineData("Server=x;Authentication=SqlPassword")]
     [InlineData("Server=x;Integrated Security=True")]
     [InlineData("not a connection string")]
-    public void Parse_KeepsConnectionStringsWithoutEntraAuthentication(string connectionString)
+    public void ParseKeepsConnectionStringsWithoutEntraAuthentication(string connectionString)
     {
         var options = MssqlMcpOptions.Parse([], Env(("MSSQL_CONNECTION_STRING", connectionString)));
         Assert.Equal(connectionString, options.ConnectionString);
     }
 
     [Fact]
-    public void Parse_UnknownEnvVars_Ignored()
+    public void ParseUnknownEnvVarsIgnored()
     {
         var env = Env(("MSSQL_UNKNOWN_VAR", "ignored"), ("MSSQL_CONNECTION_STRING", "Server=x;"));
         var options = MssqlMcpOptions.Parse([], env);

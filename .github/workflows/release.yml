@@ -181,7 +181,7 @@ jobs:
           dotnet restore mssql-mcp.slnx --locked-mode
           dotnet build mssql-mcp.slnx --no-restore
       - name: Verify formatting
-        run: dotnet format mssql-mcp.slnx --verify-no-changes --no-restore
+        run: dotnet format mssql-mcp.slnx --verify-no-changes --severity info --no-restore
       - name: Run unit tests
         run: dotnet test --solution mssql-mcp.slnx --no-build -- --filter-not-trait Category=Integration
       - name: Initialize the isolated live-test database

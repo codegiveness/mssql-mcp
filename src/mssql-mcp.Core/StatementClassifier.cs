@@ -1,6 +1,6 @@
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Classifies the statements in a T-SQL batch by parsing the SQL with ScriptDom and reading

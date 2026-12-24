@@ -1,6 +1,6 @@
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// PoC #2 — PasswordObfuscator partial-obfuscation leak (revised finding).
@@ -29,7 +29,7 @@ public class PocObfuscationPartialLeakTests
     /// surfaces it.)
     /// </summary>
     [Fact]
-    public void PA1_RegexTimeoutHypothesis_Falsified_NoTimeoutOnLargeInput()
+    public void PA1RegexTimeoutHypothesisFalsifiedNoTimeoutOnLargeInput()
     {
         // 100K-char mixed-alphabet input that exercises all three alternation branches.
         var sb = new System.Text.StringBuilder(100_040);
@@ -57,7 +57,7 @@ public class PocObfuscationPartialLeakTests
     /// segment. No password tail leaks.
     /// </summary>
     [Fact]
-    public void PA2_QuotedValueWithEmbeddedClose_FullyObfuscated()
+    public void PA2QuotedValueWithEmbeddedCloseFullyObfuscated()
     {
         // Input: Password="x"y";tail=4;
         // Regex matches the whole segment Password="x"y" -> replaced with Password=***;
@@ -79,7 +79,7 @@ public class PocObfuscationPartialLeakTests
     [InlineData("Password=\"\"\"\"\"Hunter2!;X=1;")]   // 5 quotes — odd
     [InlineData("Password=\"\"\"\"\"\"\"Hunter2!;X=1;")]  // 7 quotes — odd
     [InlineData("Password=\"\"\"\"\"\"\"\"\"Hunter2!;X=1;")]  // 9 quotes — odd
-    public void PA3_OddQuoteRun_FullyObfuscated(string input)
+    public void PA3OddQuoteRunFullyObfuscated(string input)
     {
         string result = PasswordObfuscator.Obfuscate(input);
 
@@ -94,7 +94,7 @@ public class PocObfuscationPartialLeakTests
     /// No tail leak.
     /// </summary>
     [Fact]
-    public void PA4_BraceBranch_FullyObfuscated()
+    public void PA4BraceBranchFullyObfuscated()
     {
         // Input: Password={a}b};tail=5;
         // Regex brace branch: \{[^}]*\}[^;]* matches {a}b}
@@ -114,7 +114,7 @@ public class PocObfuscationPartialLeakTests
     [InlineData("Server=x;Password=\"secret\";Database=master;")]
     [InlineData("Server=x;PWD=plain;Database=master;")]
     [InlineData("Server=x;AccessToken=abc123;Database=master;")]
-    public void PA5_Control_NormalInputsObfuscateFully(string input)
+    public void PA5ControlNormalInputsObfuscateFully(string input)
     {
         string result = PasswordObfuscator.Obfuscate(input);
         Assert.DoesNotContain("secret", result);
@@ -131,7 +131,7 @@ public class PocObfuscationPartialLeakTests
     /// and trailing chars. The `tail=4` is a separate key-value, NOT part of the password.
     /// </summary>
     [Fact]
-    public void PA6_QuotedValueWithSemicolon_FullyObfuscated()
+    public void PA6QuotedValueWithSemicolonFullyObfuscated()
     {
         const string input = "Password=\"a;b\";tail=4;";
         string result = PasswordObfuscator.Obfuscate(input);

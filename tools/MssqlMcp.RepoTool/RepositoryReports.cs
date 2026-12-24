@@ -9,11 +9,11 @@ internal static partial class RepositoryChecks
 {
     private static readonly (string Source, string Type)[] CriticalSources =
     [
-        ("src/mssql-mcp.Core/Guard/SqlGuard.cs", "mssql_mcp.Core.Guard.SqlGuard"),
-        ("src/mssql-mcp.Core/Logging/PasswordObfuscator.cs", "mssql_mcp.Core.Logging.PasswordObfuscator"),
-        ("src/mssql-mcp.Core/SqlQueryResult.cs", "mssql_mcp.Core.ResultByteBudget"),
-        ("src/mssql-mcp.Core/SqlExecutor.cs", "mssql_mcp.Core.SqlExecutor"),
-        ("src/mssql-mcp.Tools/ToolErrors.cs", "mssql_mcp.Tools.ToolErrors")
+        ("src/mssql-mcp.Core/Guard/SqlGuard.cs", "MssqlMcp.Core.Guard.SqlGuard"),
+        ("src/mssql-mcp.Core/Logging/PasswordObfuscator.cs", "MssqlMcp.Core.Logging.PasswordObfuscator"),
+        ("src/mssql-mcp.Core/SqlQueryResult.cs", "MssqlMcp.Core.ResultByteBudget"),
+        ("src/mssql-mcp.Core/SqlExecutor.cs", "MssqlMcp.Core.SqlExecutor"),
+        ("src/mssql-mcp.Tools/ToolErrors.cs", "MssqlMcp.Tools.ToolErrors")
     ];
 
     [GeneratedRegex(@"```jsonc?\r?\n([\s\S]*?)```")]

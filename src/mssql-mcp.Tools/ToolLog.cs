@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace mssql_mcp.Tools;
+namespace MssqlMcp.Tools;
 
 /// <summary>Source-generated log messages of the tools.</summary>
 internal static partial class ToolLog

@@ -321,7 +321,7 @@ internal static partial class RuntimeChecks
             ["tool", "install", "SharpFuzz.CommandLine", "--version", "2.3.0", "--tool-path", tools], root, "SharpFuzz installation");
         string sharpFuzz = Path.Join(tools, OperatingSystem.IsWindows() ? "sharpfuzz.exe" : "sharpfuzz");
         string instrumentationLog = Path.Join(output, "instrumentation.log");
-        await LoggedAsync(sharpFuzz, [Path.Join(target, "mssql-mcp.Core.dll"), "mssql_mcp.Core.Guard"],
+        await LoggedAsync(sharpFuzz, [Path.Join(target, "mssql-mcp.Core.dll"), "MssqlMcp.Core.Guard"],
             root, instrumentationLog, append: false);
         await LoggedAsync(sharpFuzz, [Path.Join(target, "Microsoft.SqlServer.TransactSql.ScriptDom.dll")],
             root, instrumentationLog, append: true);

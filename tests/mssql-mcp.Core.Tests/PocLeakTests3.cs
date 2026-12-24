@@ -1,6 +1,6 @@
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// PoC tests written by security-research poc-engineer-b (Phase 3, independent verification)
@@ -51,7 +51,7 @@ public class PocLeakTests3
     /// The real obfuscation gap (partial-leak) is covered by PocObfuscationPartialLeakTests.
     /// </summary>
     [Fact]
-    public void PB1_RegexTimeoutHypothesis_Falsified_TimeoutDoesNotFire()
+    public void PB1RegexTimeoutHypothesisFalsifiedTimeoutDoesNotFire()
     {
         const int count = 1_000_000;
         string input = string.Concat(Enumerable.Repeat("Password=secret;", count));
@@ -87,7 +87,7 @@ public class PocLeakTests3
     /// at startup instead of opening it for append.
     /// </summary>
     [Fact]
-    public void PB2_FileLoggerProvider_RejectsTraversalPath_ThrowsArgumentException()
+    public void PB2FileLoggerProviderRejectsTraversalPathThrowsArgumentException()
     {
         string guid = Guid.NewGuid().ToString("N");
         string baseDir = Path.Join(Path.GetTempPath(), "mssql-mcp-poc-pb2-base-" + guid);
@@ -123,7 +123,7 @@ public class PocLeakTests3
     /// logger and writes log content.
     /// </summary>
     [Fact]
-    public void PB2_FileLoggerProvider_AcceptsAbsolutePath_ValidatesAndCreatesLogger()
+    public void PB2FileLoggerProviderAcceptsAbsolutePathValidatesAndCreatesLogger()
     {
         string absPath = Path.Join(Path.GetTempPath(), "mssql-mcp-poc-pb2-abs-" + Guid.NewGuid().ToString("N") + ".log");
         try
@@ -150,7 +150,7 @@ public class PocLeakTests3
     /// constructor throws for a traversal path.
     /// </summary>
     [Fact]
-    public void PB2_Constructor_RejectsTraversalPath()
+    public void PB2ConstructorRejectsTraversalPath()
     {
         string fixtureDir = Directory.CreateTempSubdirectory("mssql-mcp-poc-pb2-static-").FullName;
         string baseDir = Path.Join(fixtureDir, "base");

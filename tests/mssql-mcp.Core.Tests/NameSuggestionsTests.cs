@@ -1,4 +1,4 @@
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 public class NameSuggestionsTests
 {
@@ -33,7 +33,7 @@ public class NameSuggestionsTests
     [InlineData("INSERT INTO A (id) SELECT id FROM B", "[B]|[A]")]
     [InlineData("INSERT INTO A (x) OUTPUT inserted.id INTO L (id) VALUES (1)", "[A]")]
     [InlineData("MERGE A USING B ON A.id = B.id WHEN MATCHED THEN DELETE;", "")]
-    public void FindColumns_ReturnsTablesOfEachUse(string sql, string expected)
+    public void FindColumnsReturnsTablesOfEachUse(string sql, string expected)
     {
         IReadOnlyList<ColumnUse> uses = StatementNames.FindColumns(sql, name => name == "id");
         Assert.Equal(expected, string.Join('|', uses.Select(use => string.Join(',', use.Tables.Select(table => table.Quoted)))));
@@ -47,7 +47,7 @@ public class NameSuggestionsTests
     [InlineData("SELECT * FROM #t", "#t", null)]
     [InlineData("SELECT * FROM dbo.Fn(1)", "dbo.Fn", null)]
     [InlineData("EXEC('SELECT * FROM Featur')", "Featur", null)]
-    public void FindTable_ReturnsTheWrongTable(string sql, string wrong, string? expected) =>
+    public void FindTableReturnsTheWrongTable(string sql, string wrong, string? expected) =>
         Assert.Equal(expected, StatementNames.FindTable(sql, name => name == wrong)?.Quoted);
 
     [Theory]
@@ -57,11 +57,11 @@ public class NameSuggestionsTests
     [InlineData("Invalid column name 'user_id'.", "id", false)]
     [InlineData("Invalid column name 'id'.", "column", false)]
     [InlineData("Invalid column name ''.", "", false)]
-    public void IsQuotedIn_MatchesWholeQuotedName(string message, string name, bool expected) =>
+    public void IsQuotedInMatchesWholeQuotedName(string message, string name, bool expected) =>
         Assert.Equal(expected, NameLookup.IsQuotedIn(message, name));
 
     [Fact]
-    public void Rank_OrdersByDistanceThenSchemaThenContainment()
+    public void RankOrdersByDistanceThenSchemaThenContainment()
     {
         SimilarRelations? result = NameLookup.Rank(new TableName(null, "dbo", "Orders"),
         [
@@ -74,7 +74,7 @@ public class NameSuggestionsTests
     }
 
     [Fact]
-    public void Rank_CutsAtLimit()
+    public void RankCutsAtLimit()
     {
         SimilarRelations? result = NameLookup.Rank(new TableName(null, null, "Table"),
             Enumerable.Range(0, NameLookup.MaxRelations + 1).Select(i => new SimilarRelation("dbo", "Table" + (char)('a' + i))), incomplete: false);
@@ -84,7 +84,7 @@ public class NameSuggestionsTests
     }
 
     [Fact]
-    public void Bound_LimitsColumnsTablesAndBytes()
+    public void BoundLimitsColumnsTablesAndBytes()
     {
         NameLookup.FoundTable small = new("dbo", "Small", ["a"], []);
         NameLookup.FoundTable many = new("dbo", "Many", [.. Enumerable.Range(0, 101).Select(i => $"c{i}")], []);

@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>Raw XML is refused rather than cut into an invalid document.</summary>
 public sealed class PlanTooLargeException(long maxBytes) : Exception("Raw query plan exceeds the configured byte limit.")

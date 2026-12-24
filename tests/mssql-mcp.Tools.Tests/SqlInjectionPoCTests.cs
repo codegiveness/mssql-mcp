@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// PoC for security-research candidate #1 (SQL injection via the `database` tool argument).
@@ -60,7 +60,7 @@ public class SqlInjectionPoCTests
 
     // ---------- (1) list_databases takes NO database parameter ----------
     [Fact]
-    public async Task ListDatabases_AcceptsNoDatabaseArgument_NoInjectionSurface()
+    public async Task ListDatabasesAcceptsNoDatabaseArgumentNoInjectionSurface()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
 
@@ -81,7 +81,7 @@ public class SqlInjectionPoCTests
     // ---------- (2) For tools that DO take `database`, validation rejects unknown names ----------
     [Theory]
     [MemberData(nameof(MaliciousInputs))]
-    public async Task ListSchemas_MaliciousDatabase_RejectedByValidation(string malicious)
+    public async Task ListSchemasMaliciousDatabaseRejectedByValidation(string malicious)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // Validation query returns zero rows (no DB named "x]; DROP TABLE y; --" exists).
@@ -104,7 +104,7 @@ public class SqlInjectionPoCTests
     // ---------- (3) Even IF validation somehow passed, QuoteIdentifier neutralizes the input ----------
     [Theory]
     [MemberData(nameof(MaliciousInputs))]
-    public async Task ListSchemas_EvenIfValidationPassed_QuoteIdentifierNeutralizes(string malicious)
+    public async Task ListSchemasEvenIfValidationPassedQuoteIdentifierNeutralizes(string malicious)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // Validation succeeds (pretend the malicious name is a "valid" DB).

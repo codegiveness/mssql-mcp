@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>Checks what reaches the two log sinks when something fails.</summary>
 public sealed class LogSinkTests : IDisposable
@@ -23,7 +23,7 @@ public sealed class LogSinkTests : IDisposable
     [InlineData("AccessToken", " = {a;hunter2};X=1")]
     [InlineData("{\"password", "\":\"hunter2\",\"X=1\":0}")]
     [InlineData("{\"Password", "\" : \"a\\\"hunter2\",\"X=1\":0}")]
-    public void Obfuscate_MasksEverySpelling_AndKeepsTheRest(string key, string rest)
+    public void ObfuscateMasksEverySpellingAndKeepsTheRest(string key, string rest)
     {
         string result = PasswordObfuscator.Obfuscate(key + rest);
 
@@ -33,7 +33,7 @@ public sealed class LogSinkTests : IDisposable
     }
 
     [Fact]
-    public void ConsoleSink_KeepsTheStackTrace_AndMasksTheSecret()
+    public void ConsoleSinkKeepsTheStackTraceAndMasksTheSecret()
     {
         CapturingProvider console = new();
         using PasswordObfuscatingLoggerProvider provider = new(console);
@@ -47,7 +47,7 @@ public sealed class LogSinkTests : IDisposable
     }
 
     [Fact]
-    public void FileSink_KeepsTheStackTrace_AndMasksTheSecret()
+    public void FileSinkKeepsTheStackTraceAndMasksTheSecret()
     {
         using (FileLoggerProvider provider = new(LogPath))
         {
@@ -61,7 +61,7 @@ public sealed class LogSinkTests : IDisposable
     }
 
     [Fact]
-    public void FailedRotation_KeepsLoggingToTheActiveFile_AndRotatesLater()
+    public void FailedRotationKeepsLoggingToTheActiveFileAndRotatesLater()
     {
         // A directory with a file in it cannot be replaced by the renamed log.
         string obstacle = Directory.CreateDirectory(LogPath + ".1").FullName;
@@ -84,7 +84,7 @@ public sealed class LogSinkTests : IDisposable
     }
 
     [Fact]
-    public void RepeatedFailedRotation_KeepsTheOlderArchives()
+    public void RepeatedFailedRotationKeepsTheOlderArchives()
     {
         string obstacle = Directory.CreateDirectory(LogPath + ".1").FullName;
         File.WriteAllText(Path.Join(obstacle, "file"), string.Empty);

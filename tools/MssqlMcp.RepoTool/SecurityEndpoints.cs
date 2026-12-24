@@ -161,7 +161,7 @@ internal static partial class SecurityCommands
     }
 
     private static List<EndpointFinding> InspectEndpointLine(
-        IReadOnlySet<string> allowlist, string path, int line, string text, bool includeAddresses, string? commit = null)
+        HashSet<string> allowlist, string path, int line, string text, bool includeAddresses, string? commit = null)
     {
         var findings = new List<EndpointFinding>();
 

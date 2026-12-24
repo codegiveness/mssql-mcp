@@ -2,11 +2,11 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the get_object_details tool — verifies columns/parameters/indexes/triggers
@@ -105,7 +105,7 @@ public class GetObjectDetailsTests
     ];
 
     [Fact]
-    public async Task GetObjectDetails_Table_ReturnsColumns()
+    public async Task GetObjectDetailsTableReturnsColumns()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // First call: sys.objects lookup (returns table type U)
@@ -131,7 +131,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_Table_UsesQuotedDbPrefix()
+    public async Task GetObjectDetailsTableUsesQuotedDbPrefix()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ValidDbRow(), false), new SqlQueryResult(ObjectRow("U"), false), new SqlQueryResult(Columns(), false), new SqlQueryResult(Indexes(), false), new SqlQueryResult(Triggers(), false));
@@ -144,7 +144,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_View_ReturnsColumnsButNoIndexes()
+    public async Task GetObjectDetailsViewReturnsColumnsButNoIndexes()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("V"), false), new SqlQueryResult(Columns(), false));
@@ -160,7 +160,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_Procedure_ReturnsParameters()
+    public async Task GetObjectDetailsProcedureReturnsParameters()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("P"), false), new SqlQueryResult(Parameters(), false));
@@ -176,7 +176,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_Function_ReturnsParameters()
+    public async Task GetObjectDetailsFunctionReturnsParameters()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("FN"), false), new SqlQueryResult(Parameters(), false));
@@ -191,7 +191,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_NotFound_ReturnsObjectNotFoundError()
+    public async Task GetObjectDetailsNotFoundReturnsObjectNotFoundError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
@@ -210,7 +210,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_TableAlsoReturnsIndexes()
+    public async Task GetObjectDetailsTableAlsoReturnsIndexes()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("U"), false), new SqlQueryResult(Columns(), false), new SqlQueryResult(Indexes(), false), new SqlQueryResult(Triggers(), false));
@@ -236,7 +236,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_TableAlsoReturnsTriggers()
+    public async Task GetObjectDetailsTableAlsoReturnsTriggers()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ObjectRow("U"), false), new SqlQueryResult(Columns(), false), new SqlQueryResult(Indexes(), false), new SqlQueryResult(Triggers(), false));
@@ -260,7 +260,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_TypeFilter_PassedThroughToLookup()
+    public async Task GetObjectDetailsTypeFilterPassedThroughToLookup()
     {
         List<string> capturedSqls = [];
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -276,7 +276,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_DetailQueries_UseObjectIdParameter_NotObject_IdFunction()
+    public async Task GetObjectDetailsDetailQueriesUseObjectIdParameterNotObjectIdFunction()
     {
         // Regression test for Oracle review finding: OBJECT_ID(@qualifiedName) resolves in
         // the current DB context, not the target DB. Fix: pass object_id from the lookup
@@ -298,7 +298,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_LookupQuery_ReturnsObjectId()
+    public async Task GetObjectDetailsLookupQueryReturnsObjectId()
     {
         // Verify the lookup query SELECTs object_id alongside type.
         List<string> capturedSqls = [];
@@ -315,7 +315,7 @@ public class GetObjectDetailsTests
     }
 
     [Fact]
-    public async Task GetObjectDetails_Table_TypeCharPadded_ReturnsColumns()
+    public async Task GetObjectDetailsTableTypeCharPaddedReturnsColumns()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -335,7 +335,7 @@ public class GetObjectDetailsTests
         Assert.Equal("Id", doc.RootElement[0].GetProperty("name").GetString());
     }
     [Fact]
-    public async Task GetObjectDetails_TinyCap_DoesNotTurnExistingObjectIntoNotFound()
+    public async Task GetObjectDetailsTinyCapDoesNotTurnExistingObjectIntoNotFound()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), 0, Arg.Any<CancellationToken>())

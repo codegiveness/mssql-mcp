@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 
-namespace mssql_mcp.Core.Logging;
+namespace MssqlMcp.Core.Logging;
 
 /// <summary>
 /// Maps the user-facing log level string (<see cref="MssqlMcpOptions.LogLevel"/>)

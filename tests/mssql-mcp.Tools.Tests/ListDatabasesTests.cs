@@ -2,11 +2,11 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the list_databases tool — verifies JSON shape and is_current handling
@@ -64,7 +64,7 @@ public class ListDatabasesTests
     ];
 
     [Fact]
-    public async Task ListDatabases_ReturnsJsonArrayOfObjects()
+    public async Task ListDatabasesReturnsJsonArrayOfObjects()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeDatabases(), false));
@@ -79,7 +79,7 @@ public class ListDatabasesTests
     }
 
     [Fact]
-    public async Task ListDatabases_IncludesIsCurrentField()
+    public async Task ListDatabasesIncludesIsCurrentField()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeDatabases(), false));
@@ -95,7 +95,7 @@ public class ListDatabasesTests
     }
 
     [Fact]
-    public async Task ListDatabases_MarksCurrentDatabaseWithIsCurrentTrue()
+    public async Task ListDatabasesMarksCurrentDatabaseWithIsCurrentTrue()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeDatabases(), false));
@@ -111,7 +111,7 @@ public class ListDatabasesTests
     }
 
     [Fact]
-    public async Task ListDatabases_NonCurrentDatabases_HaveIsCurrentFalse()
+    public async Task ListDatabasesNonCurrentDatabasesHaveIsCurrentFalse()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeDatabases(), false));
@@ -126,7 +126,7 @@ public class ListDatabasesTests
     }
 
     [Fact]
-    public async Task ListDatabases_EmptyResult_ReturnsEmptyArray()
+    public async Task ListDatabasesEmptyResultReturnsEmptyArray()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
@@ -141,7 +141,7 @@ public class ListDatabasesTests
     }
 
     [Fact]
-    public async Task ListDatabases_IncludesName_DatabaseId_StateDesc()
+    public async Task ListDatabasesIncludesNameDatabaseIdStateDesc()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeDatabases(), false));
@@ -157,7 +157,7 @@ public class ListDatabasesTests
     }
 
     [Fact]
-    public async Task ListDatabases_PassesCancellationToken()
+    public async Task ListDatabasesPassesCancellationToken()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeDatabases(), false));

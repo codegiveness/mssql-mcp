@@ -1,4 +1,4 @@
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Cross-database safety helpers per ADR-0016. <see cref="QuoteIdentifier"/> is load-bearing

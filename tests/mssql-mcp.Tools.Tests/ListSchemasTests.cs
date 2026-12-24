@@ -2,11 +2,11 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the list_schemas tool — verifies default-DB path, cross-DB validated path,
@@ -51,7 +51,7 @@ public class ListSchemasTests
     ];
 
     [Fact]
-    public async Task ListSchemas_CurrentDb_ReturnsSchemas()
+    public async Task ListSchemasCurrentDbReturnsSchemas()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeSchemas(), false));
@@ -69,7 +69,7 @@ public class ListSchemasTests
     }
 
     [Fact]
-    public async Task ListSchemas_CurrentDb_DoesNotCallParameterizedOverload()
+    public async Task ListSchemasCurrentDbDoesNotCallParameterizedOverload()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeSchemas(), false));
@@ -82,7 +82,7 @@ public class ListSchemasTests
     }
 
     [Fact]
-    public async Task ListSchemas_SpecifiedDb_ValidatesAndReturns()
+    public async Task ListSchemasSpecifiedDbValidatesAndReturns()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // First call: ValidateDatabaseAsync (parameterized)
@@ -100,7 +100,7 @@ public class ListSchemasTests
     }
 
     [Fact]
-    public async Task ListSchemas_SpecifiedDb_UsesQuotedIdentifierInQuery()
+    public async Task ListSchemasSpecifiedDbUsesQuotedIdentifierInQuery()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(ValidDbRow(), false));
@@ -114,7 +114,7 @@ public class ListSchemasTests
     }
 
     [Fact]
-    public async Task ListSchemas_InvalidDb_ReturnsError()
+    public async Task ListSchemasInvalidDbReturnsError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // ValidateDatabase returns zero rows.
@@ -131,7 +131,7 @@ public class ListSchemasTests
     }
 
     [Fact]
-    public async Task ListSchemas_OfflineDb_ReturnsError()
+    public async Task ListSchemasOfflineDbReturnsError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([new() { ["state_desc"] = "OFFLINE", ["user_access_desc"] = "MULTI_USER" }], false));

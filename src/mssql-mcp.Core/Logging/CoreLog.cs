@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace mssql_mcp.Core.Logging;
+namespace MssqlMcp.Core.Logging;
 
 /// <summary>Source-generated log messages of the core project.</summary>
 internal static partial class CoreLog

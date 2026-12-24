@@ -1,8 +1,8 @@
 using System.Text.Json;
-using mssql_mcp.Tools.Json;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Tools.Json;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Byte-for-byte JSON equality tests proving each new DTO record serializes identically
@@ -21,7 +21,7 @@ public class DtoJsonEqualityTests
     // ---------- GuardRejectionPayload ----------
 
     [Fact]
-    public void GuardRejection_WithPosition_SerializesIdenticallyToAnonymous()
+    public void GuardRejectionWithPositionSerializesIdenticallyToAnonymous()
     {
         GuardRejection rejection = new(
             rule: "select_into",
@@ -52,7 +52,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void GuardRejection_WithoutPosition_SerializesIdenticallyToAnonymous()
+    public void GuardRejectionWithoutPositionSerializesIdenticallyToAnonymous()
     {
         // Both Line and Column null → position is null in both paths.
         GuardRejection rejection = new(
@@ -84,7 +84,7 @@ public class DtoJsonEqualityTests
     // ---------- TimeoutPayload ----------
 
     [Fact]
-    public void Timeout_SerializesIdenticallyToAnonymous()
+    public void TimeoutSerializesIdenticallyToAnonymous()
     {
         int timeoutSeconds = 30;
         int timeoutMs = timeoutSeconds * 1000;
@@ -107,7 +107,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void Timeout_ZeroSeconds_SerializesIdenticallyToAnonymous()
+    public void TimeoutZeroSecondsSerializesIdenticallyToAnonymous()
     {
         int timeoutSeconds = 0;
 
@@ -131,7 +131,7 @@ public class DtoJsonEqualityTests
     // ---------- SqlErrorPayload ----------
 
     [Fact]
-    public void SqlError_WithProcedure_SerializesIdenticallyToAnonymous()
+    public void SqlErrorWithProcedureSerializesIdenticallyToAnonymous()
     {
         byte severity = 14;
         int line = 12;
@@ -160,7 +160,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void SqlError_NullProcedure_SerializesIdenticallyToAnonymous()
+    public void SqlErrorNullProcedureSerializesIdenticallyToAnonymous()
     {
         byte severity = 0;
         int line = 0;
@@ -189,7 +189,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void SqlError_MaxSeverity_SerializesIdenticallyToAnonymous()
+    public void SqlErrorMaxSeveritySerializesIdenticallyToAnonymous()
     {
         byte severity = 25;
 
@@ -219,7 +219,7 @@ public class DtoJsonEqualityTests
     // ---------- InternalErrorPayload ----------
 
     [Fact]
-    public void Internal_SerializesIdenticallyToAnonymous()
+    public void InternalSerializesIdenticallyToAnonymous()
     {
         var ex = new InvalidOperationException("Something went wrong");
 
@@ -243,7 +243,7 @@ public class DtoJsonEqualityTests
     // ---------- ConnectionErrorPayload ----------
 
     [Fact]
-    public void ConnectionError_SerializesIdenticallyToAnonymous()
+    public void ConnectionErrorSerializesIdenticallyToAnonymous()
     {
         string detail = "Database 'ghostdb' not found. Retries exhausted.";
 
@@ -263,7 +263,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void ConnectionError_EmptyDetail_SerializesIdenticallyToAnonymous()
+    public void ConnectionErrorEmptyDetailSerializesIdenticallyToAnonymous()
     {
         ConnectionErrorPayload dto = new()
         {
@@ -283,7 +283,7 @@ public class DtoJsonEqualityTests
     // ---------- ObjectNotFoundPayload ----------
 
     [Fact]
-    public void ObjectNotFound_WithDatabaseAndType_SerializesIdenticallyToAnonymous()
+    public void ObjectNotFoundWithDatabaseAndTypeSerializesIdenticallyToAnonymous()
     {
         string? database = "AppDb";
         string schema = "dbo";
@@ -312,7 +312,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void ObjectNotFound_NullDatabaseAndType_SerializesIdenticallyToAnonymous()
+    public void ObjectNotFoundNullDatabaseAndTypeSerializesIdenticallyToAnonymous()
     {
         string? database = null;
         string schema = "dbo";
@@ -343,7 +343,7 @@ public class DtoJsonEqualityTests
     // ---------- QueryPlanSummary (top-level summary) ----------
 
     [Fact]
-    public void QueryPlanSummary_FullPayload_SerializesIdenticallyToAnonymous()
+    public void QueryPlanSummaryFullPayloadSerializesIdenticallyToAnonymous()
     {
         double totalCost = 1.2345;
 
@@ -417,7 +417,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void QueryPlanSummary_EmptyLists_SerializesIdenticallyToAnonymous()
+    public void QueryPlanSummaryEmptyListsSerializesIdenticallyToAnonymous()
     {
         QueryPlanSummary dto = new()
         {
@@ -441,7 +441,7 @@ public class DtoJsonEqualityTests
     // ---------- MissingIndexPayload ----------
 
     [Fact]
-    public void MissingIndex_AllColumnGroups_SerializesIdenticallyToAnonymous()
+    public void MissingIndexAllColumnGroupsSerializesIdenticallyToAnonymous()
     {
         MissingIndexPayload dto = new()
         {
@@ -469,7 +469,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void MissingIndex_NullColumnGroups_SerializesIdenticallyToAnonymous()
+    public void MissingIndexNullColumnGroupsSerializesIdenticallyToAnonymous()
     {
         // Mirrors the empty ColumnGroup case: all column-group strings are null.
         MissingIndexPayload dto = new()
@@ -500,7 +500,7 @@ public class DtoJsonEqualityTests
     // ---------- QueryPlanOperation ----------
 
     [Fact]
-    public void QueryPlanOperation_WithObject_SerializesIdenticallyToAnonymous()
+    public void QueryPlanOperationWithObjectSerializesIdenticallyToAnonymous()
     {
         QueryPlanOperation dto = new()
         {
@@ -522,7 +522,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void QueryPlanOperation_NullObject_SerializesIdenticallyToAnonymous()
+    public void QueryPlanOperationNullObjectSerializesIdenticallyToAnonymous()
     {
         QueryPlanOperation dto = new()
         {
@@ -546,7 +546,7 @@ public class DtoJsonEqualityTests
     // ---------- RowLimitNotice ----------
 
     [Fact]
-    public void RowLimitNotice_SerializesIdenticallyToAnonymous()
+    public void RowLimitNoticeSerializesIdenticallyToAnonymous()
     {
         RowLimitNotice dto = new()
         {
@@ -564,7 +564,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void RowLimitNotice_ZeroLimit_SerializesIdenticallyToAnonymous()
+    public void RowLimitNoticeZeroLimitSerializesIdenticallyToAnonymous()
     {
         RowLimitNotice dto = new()
         {
@@ -584,7 +584,7 @@ public class DtoJsonEqualityTests
     // ---------- TruncationNotice (list_objects truncation payload) ----------
 
     [Fact]
-    public void TruncationNotice_SerializesIdenticallyToAnonymous()
+    public void TruncationNoticeSerializesIdenticallyToAnonymous()
     {
         int clampedLimit = 1000;
 
@@ -606,7 +606,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void TruncationNotice_NotTruncated_SerializesIdenticallyToAnonymous()
+    public void TruncationNoticeNotTruncatedSerializesIdenticallyToAnonymous()
     {
         TruncationNotice dto = new()
         {
@@ -628,7 +628,7 @@ public class DtoJsonEqualityTests
     // ---------- Dictionary row serialization ----------
 
     [Fact]
-    public void DictionaryRow_MixedTypes_SerializesIdenticallyToAnonymousOptions()
+    public void DictionaryRowMixedTypesSerializesIdenticallyToAnonymousOptions()
     {
         // Mirrors the row shape returned by ExecuteQueryAsync: heterogeneous values keyed by column name.
         Dictionary<string, object?> row = new()
@@ -648,7 +648,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void DictionaryRow_Empty_SerializesIdenticallyToAnonymousOptions()
+    public void DictionaryRowEmptySerializesIdenticallyToAnonymousOptions()
     {
         Dictionary<string, object?> row = [];
 
@@ -661,7 +661,7 @@ public class DtoJsonEqualityTests
     // ---------- DmlStatusPayload / DdlStatusPayload (ticket #49) ----------
 
     [Fact]
-    public void DmlStatus_SerializesIdenticallyToAnonymous()
+    public void DmlStatusSerializesIdenticallyToAnonymous()
     {
         DmlStatusPayload dto = new()
         {
@@ -681,7 +681,7 @@ public class DtoJsonEqualityTests
     }
 
     [Fact]
-    public void DdlStatus_SerializesIdenticallyToAnonymous()
+    public void DdlStatusSerializesIdenticallyToAnonymous()
     {
         DdlStatusPayload dto = new()
         {

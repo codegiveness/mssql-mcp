@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace mssql_mcp.Tools.Json;
+namespace MssqlMcp.Tools.Json;
 
 /// <summary>
 /// Source-generated JSON serializer context for the mssql-mcp tools layer.

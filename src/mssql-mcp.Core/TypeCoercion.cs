@@ -4,7 +4,7 @@ using System.Text;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.SqlTypes;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Coerces SQL Server provider-specific values (SqlInt64, SqlDecimal, SqlBinary, etc.)

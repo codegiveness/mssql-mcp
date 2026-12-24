@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.SqlTypes;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for the ADR-0009 type coercion rules — each SQL type maps to the correct JSON representation.
@@ -13,13 +13,13 @@ public class TypeCoercionTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
-    public void Coerce_SqlNull_Int64_ReturnsNull()
+    public void CoerceSqlNullInt64ReturnsNull()
     {
         Assert.Null(TypeCoercion.Coerce(SqlInt64.Null));
     }
 
     [Fact]
-    public void Coerce_BigInt_ReturnsStringToPreservePrecision()
+    public void CoerceBigIntReturnsStringToPreservePrecision()
     {
         // 2^53 + 1 — would lose precision if serialized as JSON number.
         SqlInt64 value = new(9_007_199_254_740_993L);
@@ -28,7 +28,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Decimal_ReturnsStringToPreservePrecision()
+    public void CoerceDecimalReturnsStringToPreservePrecision()
     {
         SqlDecimal value = SqlDecimal.Parse("123456789.123456789");
         object? result = TypeCoercion.Coerce(value);
@@ -39,13 +39,13 @@ public class TypeCoercionTests
     [InlineData("12345678901234567890123456789012345678")]
     [InlineData("-99999999999999999999999999999999999999")]
     [InlineData("0.12345678901234567890123456789012345678")]
-    public void Coerce_DecimalBeyondClrPrecision_PreservesAllDigits(string text)
+    public void CoerceDecimalBeyondClrPrecisionPreservesAllDigits(string text)
     {
         Assert.Equal(text, TypeCoercion.Coerce(SqlDecimal.Parse(text)));
     }
 
     [Fact]
-    public void Coerce_Money_ReturnsString()
+    public void CoerceMoneyReturnsString()
     {
         SqlMoney value = new(12345.6789m);
         object? result = TypeCoercion.Coerce(value);
@@ -53,7 +53,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Int32_ReturnsNumber()
+    public void CoerceInt32ReturnsNumber()
     {
         SqlInt32 value = new(42);
         object? result = TypeCoercion.Coerce(value);
@@ -61,7 +61,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Int16_ReturnsLongNumber()
+    public void CoerceInt16ReturnsLongNumber()
     {
         SqlInt16 value = new(32000);
         object? result = TypeCoercion.Coerce(value);
@@ -69,7 +69,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Byte_ReturnsLongNumber()
+    public void CoerceByteReturnsLongNumber()
     {
         SqlByte value = new(255);
         object? result = TypeCoercion.Coerce(value);
@@ -77,14 +77,14 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Boolean_ReturnsZeroOrOne()
+    public void CoerceBooleanReturnsZeroOrOne()
     {
         Assert.Equal(1L, TypeCoercion.Coerce(new SqlBoolean(true)));
         Assert.Equal(0L, TypeCoercion.Coerce(new SqlBoolean(false)));
     }
 
     [Fact]
-    public void Coerce_Float_ReturnsNumber()
+    public void CoerceFloatReturnsNumber()
     {
         SqlDouble value = new(3.14159);
         object? result = TypeCoercion.Coerce(value);
@@ -92,7 +92,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Real_ReturnsDoubleNumber()
+    public void CoerceRealReturnsDoubleNumber()
     {
         SqlSingle value = new(1.5f);
         object? result = TypeCoercion.Coerce(value);
@@ -100,7 +100,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_DateTime_ReturnsIso8601String()
+    public void CoerceDateTimeReturnsIso8601String()
     {
         SqlDateTime value = new(2026, 7, 21, 13, 30, 45);
         object? result = TypeCoercion.Coerce(value);
@@ -108,7 +108,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Date_ClrDateTime_ReturnsIso8601String()
+    public void CoerceDateClrDateTimeReturnsIso8601String()
     {
         // date columns come back as DateTime (not SqlDateTime) from GetProviderSpecificValues.
         DateTime value = new(2026, 7, 21);
@@ -117,7 +117,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_DateTime2_ClrDateTime_ReturnsIso8601String()
+    public void CoerceDateTime2ClrDateTimeReturnsIso8601String()
     {
         // datetime2 columns come back as DateTime with fractional seconds.
         DateTime value = new(2026, 7, 21, 13, 30, 45, 123);
@@ -126,7 +126,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_DateTimeOffset_ReturnsIso8601String()
+    public void CoerceDateTimeOffsetReturnsIso8601String()
     {
         // datetimeoffset columns come back as DateTimeOffset.
         DateTimeOffset value = new(2026, 7, 21, 13, 30, 45, TimeSpan.FromHours(-5));
@@ -135,7 +135,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Time_TimeSpan_ReturnsIso8601String()
+    public void CoerceTimeTimeSpanReturnsIso8601String()
     {
         // time columns come back as TimeSpan.
         TimeSpan value = new(13, 30, 45);
@@ -144,7 +144,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Guid_ReturnsCanonicalString()
+    public void CoerceGuidReturnsCanonicalString()
     {
         SqlGuid value = new("550e8400-e29b-41d4-a716-446655440000");
         object? result = TypeCoercion.Coerce(value);
@@ -152,7 +152,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Binary_ReturnsBase64String()
+    public void CoerceBinaryReturnsBase64String()
     {
         byte[] bytes = [0x01, 0x02, 0x03, 0xFF];
         SqlBinary value = new(bytes);
@@ -161,7 +161,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_String_ReturnsString()
+    public void CoerceStringReturnsString()
     {
         SqlString value = new("hello world");
         object? result = TypeCoercion.Coerce(value);
@@ -169,14 +169,14 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Null_ReturnsNull()
+    public void CoerceNullReturnsNull()
     {
         Assert.Null(TypeCoercion.Coerce(null));
         Assert.Null(TypeCoercion.Coerce(DBNull.Value));
     }
 
     [Fact]
-    public void Coerce_BigInt_RoundTripsThroughJsonAsString()
+    public void CoerceBigIntRoundTripsThroughJsonAsString()
     {
         // The whole point of stringifying bigint is to survive JSON serialization.
         SqlInt64 value = new(long.MaxValue);
@@ -187,7 +187,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Int32_RoundTripsThroughJsonAsNumber()
+    public void CoerceInt32RoundTripsThroughJsonAsNumber()
     {
         SqlInt32 value = new(42);
         object? coerced = TypeCoercion.Coerce(value);
@@ -197,7 +197,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Vector_ReturnsTheTextSqlServerUses()
+    public void CoerceVectorReturnsTheTextSqlServerUses()
     {
         // Expected text taken from CAST(v AS varchar(max)) on SQL Server 2025.
         SqlVector<float> vector = new(new float[] { 1, -2.5f, 0, 0.1f, float.MaxValue, float.Epsilon, 100_000_000, 1e-7f, 123456.79f });
@@ -208,7 +208,7 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_Vector_KeepsEveryValueInAnyCulture()
+    public void CoerceVectorKeepsEveryValueInAnyCulture()
     {
         // Some of these need nine digits, one more than SQL Server prints.
         Random random = new(1);
@@ -235,5 +235,5 @@ public class TypeCoercionTests
     }
 
     [Fact]
-    public void Coerce_NullVector_ReturnsNull() => Assert.Null(TypeCoercion.Coerce(SqlVector<float>.CreateNull(3)));
+    public void CoerceNullVectorReturnsNull() => Assert.Null(TypeCoercion.Coerce(SqlVector<float>.CreateNull(3)));
 }

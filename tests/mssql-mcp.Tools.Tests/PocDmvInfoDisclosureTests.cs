@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// PoC #5 — DMV info disclosure via get_top_queries (INVERTED after the fix).
@@ -29,13 +29,13 @@ public class PocDmvInfoDisclosureTests
     /// gates access upstream in ValidateDatabaseAsync via HAS_DBACCESS.
     /// </summary>
     [Fact]
-    public void DC1_TopQueriesSqlTemplate_IsServerScoped_UsesDbIdFilter()
+    public void DC1TopQueriesSqlTemplateIsServerScopedUsesDbIdFilter()
     {
         System.Reflection.FieldInfo? field = typeof(OpsTools).GetField(
             "TopQueriesSqlTemplate",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
         Assert.NotNull(field);
-        string sql = (string)field!.GetValue(null)!;
+        string sql = ((System.Text.CompositeFormat)field!.GetValue(null)!).Format;
 
         // Server-scoped DMVs — no {0} database prefix.
         Assert.Contains("sys.dm_exec_query_stats", sql, StringComparison.Ordinal);
@@ -55,7 +55,7 @@ public class PocDmvInfoDisclosureTests
     /// so no sensitive query_text is disclosed.
     /// </summary>
     [Fact]
-    public async Task DC2_GetTopQueries_RejectsDbWithNoLoginAccess()
+    public async Task DC2GetTopQueriesRejectsDbWithNoLoginAccess()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
 
@@ -85,7 +85,7 @@ public class PocDmvInfoDisclosureTests
     /// is never issued and no query_text is returned. No data leak.
     /// </summary>
     [Fact]
-    public async Task DC3_GetTopQueries_NoDataLeak_WhenValidationFails()
+    public async Task DC3GetTopQueriesNoDataLeakWhenValidationFails()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
 
@@ -113,7 +113,7 @@ public class PocDmvInfoDisclosureTests
     /// Case A (no database param) still works — no validation needed when database is null.
     /// </summary>
     [Fact]
-    public async Task DC4_GetTopQueries_ValidationFails_ForUnauthorizedDb()
+    public async Task DC4GetTopQueriesValidationFailsForUnauthorizedDb()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
 

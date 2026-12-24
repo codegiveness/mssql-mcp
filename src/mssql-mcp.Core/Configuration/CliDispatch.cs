@@ -1,4 +1,4 @@
-namespace mssql_mcp.Core.Configuration;
+namespace MssqlMcp.Core.Configuration;
 
 /// <summary>
 /// Pure pre-<see cref="MssqlMcpOptions.Parse"/> argument dispatcher. Decides whether

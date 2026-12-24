@@ -1,7 +1,7 @@
 using System.Data.Common;
 using System.Globalization;
 
-namespace mssql_mcp.Core.Configuration;
+namespace MssqlMcp.Core.Configuration;
 
 /// <summary>
 /// Resolved runtime configuration for the mssql-mcp server.
