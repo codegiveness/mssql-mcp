@@ -1,5 +1,5 @@
+using System.Data.Common;
 using System.Globalization;
-using Microsoft.Data.SqlClient;
 
 namespace mssql_mcp.Core.Configuration;
 
@@ -322,18 +322,21 @@ public sealed class MssqlMcpOptions
     // which the packaged server cannot do. The message must not include the connection string.
     private static void RejectUnsupportedAuthentication(string connectionString)
     {
-        SqlAuthenticationMethod authentication;
+        string? authentication;
         try
         {
-            authentication = new SqlConnectionStringBuilder(connectionString).Authentication;
+            DbConnectionStringBuilder keywords = new() { ConnectionString = connectionString };
+            authentication = keywords.TryGetValue("Authentication", out object? value) ? value.ToString() : null;
         }
-        catch (Exception ex) when (ex is ArgumentException or FormatException or KeyNotFoundException)
+        catch (ArgumentException)
         {
             // An invalid connection string is reported by SqlClient when a connection opens.
             return;
         }
 
-        if (authentication is not (SqlAuthenticationMethod.NotSpecified or SqlAuthenticationMethod.SqlPassword))
+        // SqlClient accepts "Active Directory Default" and "ActiveDirectoryDefault".
+        if (authentication?.Replace(" ", string.Empty, StringComparison.Ordinal)
+            .StartsWith("ActiveDirectory", StringComparison.OrdinalIgnoreCase) == true)
         {
             throw new InvalidOperationException(
                 "[startup] Unsupported authentication method in the connection string. "

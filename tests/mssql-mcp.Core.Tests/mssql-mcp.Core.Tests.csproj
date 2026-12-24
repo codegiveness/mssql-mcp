@@ -29,6 +29,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\mssql-mcp.Core\mssql-mcp.Core.csproj" />
+    <!-- Build order only: ServerProcessTests starts the server of the same configuration. -->
+    <ProjectReference Include="..\..\src\mssql-mcp\mssql-mcp.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

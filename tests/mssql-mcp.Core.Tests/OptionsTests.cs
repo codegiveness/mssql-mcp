@@ -388,6 +388,18 @@ public class OptionsTests
     }
 
     [Theory]
+    [InlineData("Server=x;Authentication=Active Directory Default")]
+    [InlineData("Server=x;authentication = ActiveDirectoryManagedIdentity")]
+    [InlineData("Server=x;Authentication=\"active directory integrated\"")]
+    public void Parse_EntraAuthentication_IsRefusedWithoutRepeatingTheConnectionString(string connectionString)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => MssqlMcpOptions.Parse([], Env(("MSSQL_CONNECTION_STRING", connectionString))));
+        Assert.StartsWith("[startup] Unsupported authentication method", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Server=x", ex.Message);
+    }
+
+    [Theory]
     [InlineData("Server=x;Authentication=SqlPassword")]
     [InlineData("Server=x;Integrated Security=True")]
     [InlineData("not a connection string")]
