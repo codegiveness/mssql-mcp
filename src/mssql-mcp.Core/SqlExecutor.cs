@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
+using mssql_mcp.Core.Logging;
 
 namespace mssql_mcp.Core;
 
@@ -87,9 +88,7 @@ public sealed class SqlExecutor : ISqlExecutor
         {
             Exception last = args.Exceptions.Count > 0 ? args.Exceptions[^1] : new InvalidOperationException("Unknown retry exception");
             int number = last is SqlException sqlEx && sqlEx.Errors.Count > 0 ? sqlEx.Errors[0].Number : 0;
-            logger.LogInformation(
-                "[retry] Transient error {Number}, attempt {Attempt} of {Max}, waiting {DelayMs}ms",
-                number, args.RetryCount, retryCount, (int)args.Delay.TotalMilliseconds);
+            logger.Retrying(number, args.RetryCount, retryCount, (int)args.Delay.TotalMilliseconds);
         };
 
         return provider;
@@ -266,7 +265,10 @@ public sealed class SqlExecutor : ISqlExecutor
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogDebug("[names] Name lookup failed: {Type}", ex.GetType().Name);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.NameLookupFailed(ex.GetType().Name);
+            }
             return null;
         }
     }
@@ -379,7 +381,7 @@ public sealed class SqlExecutor : ISqlExecutor
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 SqlConnection.ClearPool(connection);
-                _logger.LogWarning(ex, "[showplan] SET SHOWPLAN_XML OFF failed; discarding connection pool");
+                _logger.ShowplanOffFailed(ex);
             }
         }
     }

@@ -91,7 +91,8 @@ public class ServerProcessTests
 
         Assert.Equal(1, exitCode);
         Assert.DoesNotContain("Unhandled exception", error);
-        Assert.DoesNotContain("   at ", error);
+        // A crash dump starts its frames in column 3; the console logger indents a logged trace by 6 more.
+        Assert.DoesNotContain(error.Split('\n'), line => line.StartsWith("   at ", StringComparison.Ordinal));
         Assert.Single(error.Split('\n'), line => line.StartsWith("mssql-mcp: ", StringComparison.Ordinal));
         Assert.Empty(output);
     }
