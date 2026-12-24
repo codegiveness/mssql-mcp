@@ -20,6 +20,7 @@ public sealed class SqlExecutor : ISqlExecutor
     private readonly ILogger<SqlExecutor> _logger;
     private readonly SqlRetryLogicBaseProvider _retryProvider;
     private readonly SqlRetryLogicBaseProvider _writeRetryProvider;
+    private const string ConnectPhaseKey = "mssql_mcp.connect";
 
     public SqlExecutor(
         string connectionString,
@@ -124,7 +125,7 @@ public sealed class SqlExecutor : ISqlExecutor
         ArgumentOutOfRangeException.ThrowIfNegative(maxResultBytes);
 
         await using SqlConnection connection = new(_connectionString) { RetryLogicProvider = _retryProvider };
-        await connection.OpenAsync(ct).ConfigureAwait(false);
+        await OpenAsync(connection, ct).ConfigureAwait(false);
 
         await using SqlCommand command = new(sql, connection)
         {
@@ -197,12 +198,45 @@ public sealed class SqlExecutor : ISqlExecutor
         return repeated;
     }
 
+    /// <summary>
+    /// True when <paramref name="ex"/> was thrown while a connection was opened. SqlClient uses the
+    /// same number for connection and command timeouts, and only their translated messages differ.
+    /// </summary>
+    public static bool FailedToConnect(SqlException ex)
+    {
+        ArgumentNullException.ThrowIfNull(ex);
+        return ex.Data.Contains(ConnectPhaseKey);
+    }
+
+    private static async Task OpenAsync(SqlConnection connection, CancellationToken ct)
+    {
+        try
+        {
+            await connection.OpenAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (MarkConnectPhase(ex))
+        {
+            throw;
+        }
+    }
+
+    /// <summary>Marks the exception in an exception filter, so it passes through unchanged.</summary>
+    private static bool MarkConnectPhase(Exception ex)
+    {
+        IEnumerable<Exception> failures = ex is AggregateException retried ? retried.InnerExceptions : [ex];
+        foreach (SqlException failure in failures.OfType<SqlException>())
+        {
+            failure.Data[ConnectPhaseKey] = true;
+        }
+        return false;
+    }
+
     public async Task<int> ExecuteNonQueryAsync(string sql, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sql);
 
         await using SqlConnection connection = new(_connectionString) { RetryLogicProvider = _retryProvider };
-        await connection.OpenAsync(ct).ConfigureAwait(false);
+        await OpenAsync(connection, ct).ConfigureAwait(false);
 
         await using SqlCommand command = new(sql, connection)
         {
@@ -252,7 +286,7 @@ public sealed class SqlExecutor : ISqlExecutor
         ArgumentOutOfRangeException.ThrowIfNegative(maxResultBytes);
 
         await using SqlConnection connection = new(_connectionString) { RetryLogicProvider = _retryProvider };
-        await connection.OpenAsync(ct).ConfigureAwait(false);
+        await OpenAsync(connection, ct).ConfigureAwait(false);
 
         try
         {

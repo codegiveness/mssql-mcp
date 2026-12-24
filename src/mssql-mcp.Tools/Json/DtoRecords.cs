@@ -53,7 +53,7 @@ public sealed record TimeoutPayload
     public string Error { get; init; } = string.Empty;
 
     [JsonPropertyName("timeout_ms")]
-    public int TimeoutMs { get; init; }
+    public long TimeoutMs { get; init; }
 
     [JsonPropertyName("detail")]
     public string Detail { get; init; } = string.Empty;
