@@ -58,6 +58,41 @@ public class ExecuteSqlIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    public async Task ExecuteSql_ErrorAfterTheFirstResult_IsReported()
+    {
+        CallToolResult result = await CreateRestrictedTools().ExecuteSql(
+            "SELECT 1 AS a; SELECT 1/0 AS b", TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsError, GetJson(result));
+        using JsonDocument doc = JsonDocument.Parse(GetJson(result));
+        Assert.Equal("SQL8134", doc.RootElement.GetProperty("code").GetString());
+    }
+
+    [Theory(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    [InlineData("SELECT 1 AS a", """[{"a":1}]""", null)]
+    [InlineData("SELECT 1 AS a; SELECT 2 AS a", """[{"a":1}]""", "[more results] 1 ")]
+    [InlineData("SELECT 1 AS a; SELECT 2 AS a; SELECT 3 AS a", """[{"a":1}]""", "[more results] 2 ")]
+    [InlineData("SELECT 1 AS a WHERE 1 = 0; SELECT 2 AS a", "[]", "[more results] 1 ")]
+    [InlineData("SELECT 1 AS a, 2 AS b, 3 AS a", """[{"a":3,"b":2}]""", "[repeated columns] a.")]
+    [InlineData("SELECT 1, 2", """[{"":2}]""", "[repeated columns] (no name).")]
+    public async Task ExecuteSql_KeepsTheRows_AndSaysWhatIsLeftOut(string sql, string rows, string? notice)
+    {
+        CallToolResult result = await CreateRestrictedTools().ExecuteSql(sql, TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsError ?? false, GetJson(result));
+        Assert.Equal(rows, GetJson(result));
+        string[] notices = [.. result.Content.Skip(1).Select(block => Assert.IsType<TextContentBlock>(block).Text)];
+        if (notice is null)
+        {
+            Assert.Empty(notices);
+        }
+        else
+        {
+            Assert.StartsWith(notice, Assert.Single(notices), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
     public async Task ExecuteSql_ErrorLine_IsTheLineOfTheSubmittedQuery()
     {
         CallToolResult result = await CreateRestrictedTools().ExecuteSql(

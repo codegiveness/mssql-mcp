@@ -128,6 +128,7 @@ public sealed class SqlExecutor : ISqlExecutor
         {
             columnNames[i] = reader.GetName(i);
         }
+        List<string> repeatedColumns = FindRepeated(columnNames);
 
         object[] values = new object[columnNames.Length];
         List<Dictionary<string, object?>> rows = [];
@@ -142,14 +143,39 @@ public sealed class SqlExecutor : ISqlExecutor
                 if (retainedBytes > maxResultBytes || nextBytes > maxResultBytes - retainedBytes)
                 {
                     command.Cancel();
-                    return new SqlQueryResult(rows, IsTruncated: true);
+                    return new SqlQueryResult(rows, IsTruncated: true) { RepeatedColumns = repeatedColumns };
                 }
                 retainedBytes += nextBytes;
             }
             rows.Add(row);
         }
 
-        return new SqlQueryResult(rows, IsTruncated: false);
+        // SQL Server reports an error in a later statement only when the reader reaches it.
+        int furtherResultSets = 0;
+        while (await reader.NextResultAsync(ct).ConfigureAwait(false))
+        {
+            furtherResultSets++;
+        }
+
+        return new SqlQueryResult(rows, IsTruncated: false)
+        {
+            FurtherResultSets = furtherResultSets,
+            RepeatedColumns = repeatedColumns,
+        };
+    }
+
+    private static List<string> FindRepeated(string[] columnNames)
+    {
+        List<string> repeated = [];
+        HashSet<string> seen = [with(capacity: columnNames.Length)];
+        foreach (string name in columnNames)
+        {
+            if (!seen.Add(name) && !repeated.Contains(name))
+            {
+                repeated.Add(name);
+            }
+        }
+        return repeated;
     }
 
     public async Task<int> ExecuteNonQueryAsync(string sql, CancellationToken ct)
