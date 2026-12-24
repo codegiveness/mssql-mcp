@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using mssql_mcp.Core.Configuration;
 using mssql_mcp.Core.Guard;
+using Microsoft.SqlServer.TransactSql.ScriptDom;
 
 namespace mssql_mcp.Core.Tests;
 
@@ -469,6 +470,24 @@ public class GuardTests
         var result = guard.Validate("SELECT 1");
         Assert.True(result.Accepted);
         Assert.Contains("/* mssql-mcp */", result.WrappedSql, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("WITH n AS (SELECT 1 AS a) SELECT a FROM n")]
+    [InlineData("SELECT 1 AS a -- trailing comment")]
+    [InlineData("SELECT 1 AS a;")]
+    public void WrappedSql_IsValidTSql_AndKeepsTheLinesOfTheQuery(string sql)
+    {
+        GuardResult result = CreateGuard().Validate(sql);
+
+        Assert.True(result.Accepted);
+        Assert.NotNull(result.WrappedSql);
+        using StringReader reader = new(result.WrappedSql);
+        TSqlFragment fragment = new TSql160Parser(initialQuotedIdentifiers: true).Parse(reader, out IList<ParseError> errors);
+        Assert.Empty(errors);
+        // SQL Server reports error lines of the wrapped batch, so the query must start on line 1.
+        TSqlStatement query = Assert.IsType<TSqlScript>(fragment).Batches[0].Statements.OfType<SelectStatement>().Single();
+        Assert.Equal(1, query.StartLine);
     }
 
     [Fact]
