@@ -81,7 +81,7 @@ internal static partial class SecurityCommands
         @"""resolved""\s*:\s*""([^""]+)""", EndpointOptions, EndpointTimeout);
     private static readonly Regex LockUrl = new(@"(?:https?|git\+https?)://[^\s""]+", EndpointOptions, EndpointTimeout);
 
-    private sealed record EndpointFinding(string Rule, string? File, int Line, string? Commit, string Indicator);
+    internal sealed record EndpointFinding(string Rule, string? File, int Line, string? Commit, string Indicator);
 
     private static HashSet<string> ReadEndpointAllowlist(string root)
     {
@@ -131,20 +131,29 @@ internal static partial class SecurityCommands
         return IsDependencyLock(path);
     }
 
-    private static List<EndpointFinding> InspectLockLine(string path, int line, string text, string? commit = null)
+    internal static List<EndpointFinding> InspectLockLine(string path, int line, string text, string? commit = null)
     {
         var findings = new List<EndpointFinding>();
         var npm = path.EndsWith("package-lock.json", StringComparison.Ordinal);
         var matches = npm
             ? LockResolved.Matches(text).Cast<Match>().Select(match => match.Groups[1].Value)
             : LockUrl.Matches(text).Cast<Match>().Select(match => match.Value);
-        var uris = matches.Select(value => Uri.TryCreate(value, UriKind.Absolute, out var parsed) ? parsed : null).OfType<Uri>();
-        foreach (var uri in uris)
+        foreach (var value in matches)
         {
-            var host = uri.Host;
-            var expected = npm ? "registry.npmjs.org" : "api.nuget.org";
-            if (uri.Scheme == Uri.UriSchemeHttps && string.Equals(host, expected, StringComparison.OrdinalIgnoreCase)) continue;
-            var indicator = host.Length == 0 ? uri.Scheme : host;
+            string indicator;
+            if (Uri.TryCreate(value, UriKind.Absolute, out var uri))
+            {
+                var expected = npm ? "registry.npmjs.org" : "api.nuget.org";
+                if (uri.Scheme == Uri.UriSchemeHttps && string.Equals(uri.Host, expected, StringComparison.OrdinalIgnoreCase)) continue;
+                indicator = uri.Host.Length == 0 ? uri.Scheme : uri.Host;
+            }
+            // A value without a colon is a placeholder or a relative path, not a URL.
+            else if (value.Contains(':', StringComparison.Ordinal))
+            {
+                // A fixed indicator: the URL can hold credentials and findings are printed.
+                indicator = "unparseable-url";
+            }
+            else continue;
             if (!findings.Any(existing => existing.Indicator == indicator))
                 findings.Add(new("lockfile-registry", path, line, commit, indicator));
         }

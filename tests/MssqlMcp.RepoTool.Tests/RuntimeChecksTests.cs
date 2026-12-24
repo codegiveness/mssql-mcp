@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -158,6 +159,26 @@ public sealed class RuntimeChecksTests
         Assert.Equal(new[] { boundaryHash, emptyHash }.Order(), Directory.EnumerateFiles(corpus).Select(Path.GetFileName).Order());
         Assert.Equal(boundary, File.ReadAllBytes(Path.Join(corpus, boundaryHash)));
         Assert.Empty(File.ReadAllBytes(Path.Join(corpus, emptyHash)));
+    }
+
+    [Theory]
+    [InlineData("LINUX", Architecture.X64, 0x20800)]
+    [InlineData("LINUX", Architecture.Arm64, 0x8800)]
+    [InlineData("OSX", Architecture.X64, 0x104)]
+    [InlineData("OSX", Architecture.Arm64, 0x104)]
+    public void RetainedSampleOpenFlagsMatchThePlatform(string platform, Architecture architecture, int expected)
+    {
+        Assert.Equal(expected, RuntimeChecks.NoFollowOpenFlags(OSPlatform.Create(platform), architecture));
+    }
+
+    [Theory]
+    [InlineData("LINUX", Architecture.Arm)]
+    [InlineData("LINUX", Architecture.RiscV64)]
+    [InlineData("FREEBSD", Architecture.X64)]
+    public void RetainedSampleOpenFlagsAreNotGuessed(string platform, Architecture architecture)
+    {
+        Assert.Throws<PlatformNotSupportedException>(
+            () => RuntimeChecks.NoFollowOpenFlags(OSPlatform.Create(platform), architecture));
     }
 
     [Fact(Skip = "Native symlink creation requires privileges on Windows.", SkipUnless = nameof(SupportsSymbolicLinks))]
