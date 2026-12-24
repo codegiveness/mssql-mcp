@@ -1,7 +1,14 @@
 namespace mssql_mcp.Core;
 
-/// <summary>Retained rows and whether the reader stopped before retaining a further row.</summary>
-public sealed record SqlQueryResult(List<Dictionary<string, object?>> Rows, bool IsTruncated);
+/// <summary>Retained rows of the first result set and whether the reader stopped before retaining a further row.</summary>
+public sealed record SqlQueryResult(List<Dictionary<string, object?>> Rows, bool IsTruncated)
+{
+    /// <summary>Result sets after the first one. Not counted when <see cref="IsTruncated"/> is set.</summary>
+    public int FurtherResultSets { get; init; }
+
+    /// <summary>Column names that occur more than once; a row keeps only the last value of each.</summary>
+    public IReadOnlyList<string> RepeatedColumns { get; init; } = [];
+}
 
 /// <summary>Allocation-free upper bounds for the JSON-safe values produced by TypeCoercion.</summary>
 internal static class ResultByteBudget

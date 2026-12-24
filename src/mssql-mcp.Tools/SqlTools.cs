@@ -111,13 +111,10 @@ public sealed class SqlTools
 
     private async Task<CallToolResult> ExecuteQueryAndSerialize(string sql, CancellationToken ct)
     {
-        List<Dictionary<string, object?>> rows;
-        bool isTruncated;
+        SqlQueryResult result;
         try
         {
-            SqlQueryResult result = await _executor.ExecuteQueryAsync(sql, _options.MaxResultBytes, ct).ConfigureAwait(false);
-            rows = result.Rows;
-            isTruncated = result.IsTruncated;
+            result = await _executor.ExecuteQueryAsync(sql, _options.MaxResultBytes, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -139,8 +136,24 @@ public sealed class SqlTools
             return ToolErrors.Internal(ex);
         }
 
-        _logger.LogInformation("[tool] execute_sql returned {Count} rows", rows.Count);
-        return ToolErrors.SuccessWithByteCap(rows, _options.MaxResultBytes, _logger, isTruncated);
+        _logger.LogInformation("[tool] execute_sql returned {Count} rows", result.Rows.Count);
+        CallToolResult response = ToolErrors.SuccessWithByteCap(result.Rows, _options.MaxResultBytes, _logger, result.IsTruncated);
+        if (result.FurtherResultSets > 0)
+        {
+            response.Content.Add(new TextContentBlock
+            {
+                Text = $"[more results] {result.FurtherResultSets} further result set(s) not shown. Only the first SELECT is returned. Run the others in separate calls.",
+            });
+        }
+        if (result.RepeatedColumns.Count > 0)
+        {
+            string names = string.Join(", ", result.RepeatedColumns.Select(name => name.Length == 0 ? "(no name)" : name));
+            response.Content.Add(new TextContentBlock
+            {
+                Text = $"[repeated columns] {names}. Each row keeps only the last value of a repeated name. Give every column its own alias.",
+            });
+        }
+        return response;
     }
 
     private async Task<CallToolResult> ExecuteNonQueryAndSerialize(

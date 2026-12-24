@@ -9,6 +9,17 @@
 
 This stays a JSON array of objects (does not violate the lean-array contract). `statement_type` is derived from the ScriptDom AST of the parsed statement (the Guard already parses it). `rows_affected` comes from `SqlDataReader.RecordsAffected`.
 
+## Amendment 2026-12-24: nothing is left out silently
+
+`execute_sql` returns the rows of the first result set, as `SqlDataReader` and most SQL Server clients do by default. The first text block stays the plain JSON array. Two notices can follow it as separate text blocks, like the truncation notice of ADR-0003:
+
+- `[more results]`: the batch produced further result sets, which are not returned.
+- `[repeated columns]`: a column name, or an empty one, occurs more than once. A JSON object can hold only one value for each name, and the last one wins.
+
+The executor reads to the end of the batch, so an error in a later statement is returned as an error. Before this change, the batch looked successful. A truncated result is the exception: the executor cancels the batch, so later results and errors stay unknown.
+
+Rejected: returning every result set, because it changes the shape that existing clients parse. Renaming repeated columns was rejected for the same reason.
+
 ## Type coercion rule
 
 | SQL type | JSON representation |
