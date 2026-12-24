@@ -250,18 +250,14 @@ Generate locks from an empty package cache and the canonical registry. The Ubunt
 export NUGET_PACKAGES="$(mktemp -d)"
 dotnet restore mssql-mcp.slnx --force-evaluate --source https://api.nuget.org/v3/index.json
 
-for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 linux-musl-x64; do
+for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 linux-musl-x64 win-x64; do
   dotnet restore src/mssql-mcp/mssql-mcp.csproj -r "$rid" \
-    -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true \
     --lock-file-path "packages.$rid.lock.json" --force-evaluate \
     --source https://api.nuget.org/v3/index.json
 done
-
-dotnet restore src/mssql-mcp/mssql-mcp.csproj -r win-x64 \
-  -p:SelfContained=false -p:PublishSingleFile=true -p:PublishTrimmed=false \
-  --lock-file-path packages.win-x64.lock.json --force-evaluate \
-  --source https://api.nuget.org/v3/index.json
 ```
+
+The publish settings of each RID are in `src/mssql-mcp/mssql-mcp.csproj`. `Directory.Build.targets` pins the trimmer package; change its version together with the locks.
 
 The app paths are `src/mssql-mcp/packages.lock.json` and `src/mssql-mcp/packages.{linux-x64,linux-arm64,osx-x64,osx-arm64,linux-musl-x64,win-x64}.lock.json` (the braces here enumerate filenames). Referenced Core and Tools projects have their own corresponding files. Tests have portable locks from the solution restore. Review resolved versions and sources, then commit the actual generated locks together with the pins. A bare version such as `1.2.3` in PackageReference is a minimum, not an exact range; central exact pins use `[1.2.3]`.
 
@@ -271,20 +267,12 @@ Verification must repeat each profile **without** regeneration:
 dotnet restore mssql-mcp.slnx --locked-mode
 dotnet build mssql-mcp.slnx --no-restore
 
-for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 linux-musl-x64; do
+for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 linux-musl-x64 win-x64; do
   dotnet restore src/mssql-mcp/mssql-mcp.csproj -r "$rid" \
-    -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true \
     --lock-file-path "packages.$rid.lock.json" --locked-mode
-  dotnet publish src/mssql-mcp -c Release -r "$rid" --self-contained true \
-    -p:PublishSingleFile=true -p:PublishTrimmed=true --no-restore \
+  dotnet publish src/mssql-mcp -c Release -r "$rid" --no-restore \
     -o "/tmp/mssql-mcp-locked/$rid"
 done
-
-dotnet restore src/mssql-mcp/mssql-mcp.csproj -r win-x64 \
-  -p:SelfContained=false -p:PublishSingleFile=true -p:PublishTrimmed=false \
-  --lock-file-path packages.win-x64.lock.json --locked-mode
-dotnet publish src/mssql-mcp -c Release -r win-x64 --self-contained false \
-  -p:PublishSingleFile=true -p:PublishTrimmed=false --no-restore -o /tmp/mssql-mcp-locked/win-x64
 
 # A RID restore replaces obj/project.assets.json. Restore portable assets before pack.
 dotnet restore src/mssql-mcp/mssql-mcp.csproj --locked-mode

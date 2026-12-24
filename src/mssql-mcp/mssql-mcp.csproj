@@ -38,6 +38,23 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
+  <!-- Settings of the published binaries, for every restore and publish with a RID. The .NET tool
+       package has no RID and stays framework-dependent. ReadyToRun precompiles the code, which makes
+       the start several times faster (ADR-0014). Windows stays untrimmed (ADR-0002). -->
+  <PropertyGroup>
+    <!-- "dotnet publish -r" sets RuntimeIdentifier, but "dotnet restore -r" sets RuntimeIdentifiers. -->
+    <PublishRid>$(RuntimeIdentifier)</PublishRid>
+    <PublishRid Condition="'$(PublishRid)' == ''">$(RuntimeIdentifiers)</PublishRid>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishRid)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishRid)' != '' and !$(PublishRid.StartsWith('win'))">
+    <PublishTrimmed>true</PublishTrimmed>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\SECURITY.md" Pack="true" PackagePath="\" />

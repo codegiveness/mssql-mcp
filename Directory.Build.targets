@@ -1,0 +1,10 @@
+<Project>
+  <!-- The SDK adds the trimmer package in its own version, and the per-RID lock files record that
+       version. global.json accepts newer SDK patches, so without this pin such a patch would fail
+       every locked restore. Change it together with the lock files. -->
+  <Target Name="PinTrimmerVersion" BeforeTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <KnownILLinkPack Condition="'%(KnownILLinkPack.TargetFramework)' == 'net11.0'" ILLinkPackVersion="11.0.1" />
+    </ItemGroup>
+  </Target>
+</Project>

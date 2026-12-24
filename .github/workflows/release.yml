@@ -260,25 +260,25 @@ jobs:
       # Self-contained single-file builds for Unix RIDs (managed SNI, MIT-clean per ADR-0002).
       - name: Build linux-x64
         run: |
-          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true --lock-file-path packages.linux-x64.lock.json --locked-mode
-          dotnet publish src/mssql-mcp -c Release -r linux-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=true -o artifacts/linux-x64
+          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-x64 --lock-file-path packages.linux-x64.lock.json --locked-mode
+          dotnet publish src/mssql-mcp -c Release -r linux-x64 --no-restore -o artifacts/linux-x64
       - name: Build linux-arm64
         run: |
-          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-arm64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true --lock-file-path packages.linux-arm64.lock.json --locked-mode
-          dotnet publish src/mssql-mcp -c Release -r linux-arm64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=true -o artifacts/linux-arm64
+          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-arm64 --lock-file-path packages.linux-arm64.lock.json --locked-mode
+          dotnet publish src/mssql-mcp -c Release -r linux-arm64 --no-restore -o artifacts/linux-arm64
       - name: Build osx-x64
         run: |
-          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r osx-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true --lock-file-path packages.osx-x64.lock.json --locked-mode
-          dotnet publish src/mssql-mcp -c Release -r osx-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=true -o artifacts/osx-x64
+          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r osx-x64 --lock-file-path packages.osx-x64.lock.json --locked-mode
+          dotnet publish src/mssql-mcp -c Release -r osx-x64 --no-restore -o artifacts/osx-x64
       - name: Build osx-arm64
         run: |
-          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r osx-arm64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true --lock-file-path packages.osx-arm64.lock.json --locked-mode
-          dotnet publish src/mssql-mcp -c Release -r osx-arm64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=true -o artifacts/osx-arm64
+          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r osx-arm64 --lock-file-path packages.osx-arm64.lock.json --locked-mode
+          dotnet publish src/mssql-mcp -c Release -r osx-arm64 --no-restore -o artifacts/osx-arm64
       # Self-contained single-file, untrimmed so Windows Integrated auth stays intact; native SNI assets are excluded per ADR-0002.
       - name: Build win-x64
         run: |
-          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=false --lock-file-path packages.win-x64.lock.json --locked-mode
-          dotnet publish src/mssql-mcp -c Release -r win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=false -o artifacts/win-x64
+          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r win-x64 --lock-file-path packages.win-x64.lock.json --locked-mode
+          dotnet publish src/mssql-mcp -c Release -r win-x64 --no-restore -o artifacts/win-x64
 
       # Flat archives: binary at archive root (ADR-0002).
       - name: Archive Unix RIDs
@@ -443,8 +443,8 @@ jobs:
 
       - name: Build self-contained binary (linux-x64)
         run: |
-          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:PublishTrimmed=true --lock-file-path packages.linux-x64.lock.json --locked-mode
-          dotnet publish src/mssql-mcp -c Release -r linux-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=true -o smoke
+          dotnet restore src/mssql-mcp/mssql-mcp.csproj -r linux-x64 --lock-file-path packages.linux-x64.lock.json --locked-mode
+          dotnet publish src/mssql-mcp -c Release -r linux-x64 --no-restore -o smoke
 
       - name: Verify --version exits 0
         run: ./smoke/mssql-mcp --version
