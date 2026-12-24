@@ -42,14 +42,22 @@ internal static class CannedShowPlanXml
                     <RelOp NodeId="0" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="100" EstimateIO="0" EstimateCPU="0.0001" AvgRowSize="42" EstimatedTotalSubtreeCost="0.0065" Parallel="0" EstimateRebinds="0">
                       <OutputList />
                       <Warnings NoJoinPredicate="true" />
-                      <RelOp NodeId="1" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="1000" EstimateIO="0.0033" EstimateCPU="0.0002" AvgRowSize="18" EstimatedTotalSubtreeCost="0.0035" Parallel="0" EstimateRebinds="0">
-                        <OutputList />
-                        <Object Database="[AppDb]" Schema="[dbo]" Table="[Orders]" Index="[IX_Orders_Status]" IndexKind="NonClustered" />
-                      </RelOp>
-                      <RelOp NodeId="2" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="1" EstimateIO="0.0031" EstimateCPU="0.0002" AvgRowSize="11" EstimatedTotalSubtreeCost="0.0033" Parallel="0" EstimateRebinds="0">
-                        <OutputList />
-                        <Object Database="[AppDb]" Schema="[dbo]" Table="[Orders]" Index="[PK_Orders]" IndexKind="Clustered" />
-                      </RelOp>
+                      <NestedLoops Optimized="0">
+                        <RelOp NodeId="1" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="1000" EstimateIO="0.0033" EstimateCPU="0.0002" AvgRowSize="18" EstimatedTotalSubtreeCost="0.0035" Parallel="0" EstimateRebinds="0">
+                          <OutputList />
+                          <IndexScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                            <DefinedValues />
+                            <Object Database="[AppDb]" Schema="[dbo]" Table="[Orders]" Index="[IX_Orders_Status]" IndexKind="NonClustered" Storage="RowStore" />
+                          </IndexScan>
+                        </RelOp>
+                        <RelOp NodeId="2" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="1" EstimateIO="0.0031" EstimateCPU="0.0002" AvgRowSize="11" EstimatedTotalSubtreeCost="0.0033" Parallel="0" EstimateRebinds="0">
+                          <OutputList />
+                          <IndexScan Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                            <DefinedValues />
+                            <Object Database="[AppDb]" Schema="[dbo]" Table="[Orders]" Index="[PK_Orders]" IndexKind="Clustered" Storage="RowStore" />
+                          </IndexScan>
+                        </RelOp>
+                      </NestedLoops>
                     </RelOp>
                   </QueryPlan>
                 </StmtSimple>
@@ -72,7 +80,10 @@ internal static class CannedShowPlanXml
                   <QueryPlan CachedPlanSize="16" CompileTime="1" CompileCPU="1" CompileMemory="160">
                     <RelOp NodeId="0" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="5" EstimateIO="0.0031" EstimateCPU="0.0002" AvgRowSize="12" EstimatedTotalSubtreeCost="0.0033" Parallel="0" EstimateRebinds="0">
                       <OutputList />
-                      <Object Database="[mssqlsystemresource]" Schema="[sys]" Table="[sysobjects]" Index="[clst]" IndexKind="Clustered" />
+                      <IndexScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                        <DefinedValues />
+                        <Object Database="[mssqlsystemresource]" Schema="[sys]" Table="[sysobjects]" Index="[clst]" IndexKind="Clustered" Storage="RowStore" />
+                      </IndexScan>
                     </RelOp>
                   </QueryPlan>
                 </StmtSimple>
@@ -95,28 +106,45 @@ internal static class CannedShowPlanXml
                   <QueryPlan CachedPlanSize="8">
                     <RelOp NodeId="0" PhysicalOp="Compute Scalar" LogicalOp="Compute Scalar" EstimateRows="1" EstimateIO="0" EstimateCPU="0.00001" EstimatedTotalSubtreeCost="0.00001">
                       <OutputList />
-                      <RelOp NodeId="1" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="100" EstimateIO="0.0050" EstimateCPU="0.0005" EstimatedTotalSubtreeCost="0.0055">
-                        <OutputList />
-                        <Object Database="[AppDb]" Schema="[dbo]" Table="[T1]" Index="[IX1]" IndexKind="NonClustered" />
-                      </RelOp>
-                      <RelOp NodeId="2" PhysicalOp="Index Seek" LogicalOp="Index Seek" EstimateRows="50" EstimateIO="0.0040" EstimateCPU="0.0004" EstimatedTotalSubtreeCost="0.0044">
-                        <OutputList />
-                        <Object Database="[AppDb]" Schema="[dbo]" Table="[T2]" Index="[IX2]" IndexKind="NonClustered" />
-                      </RelOp>
-                      <RelOp NodeId="3" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="25" EstimateIO="0.0030" EstimateCPU="0.0003" EstimatedTotalSubtreeCost="0.0033">
-                        <OutputList />
-                        <Object Database="[AppDb]" Schema="[dbo]" Table="[T3]" Index="[C1]" IndexKind="Clustered" />
-                      </RelOp>
-                      <RelOp NodeId="4" PhysicalOp="Table Scan" LogicalOp="Table Scan" EstimateRows="10" EstimateIO="0.0020" EstimateCPU="0.0002" EstimatedTotalSubtreeCost="0.0022">
-                        <OutputList />
-                        <Object Database="[AppDb]" Schema="[dbo]" Table="[T4]" Index="NULL" IndexKind="Heap" />
-                      </RelOp>
-                      <RelOp NodeId="5" PhysicalOp="Sort" LogicalOp="Sort" EstimateRows="5" EstimateIO="0.0010" EstimateCPU="0.0001" EstimatedTotalSubtreeCost="0.0011">
-                        <OutputList />
-                      </RelOp>
-                      <RelOp NodeId="6" PhysicalOp="Filter" LogicalOp="Filter" EstimateRows="1" EstimateIO="0" EstimateCPU="0.00001" EstimatedTotalSubtreeCost="0.00001">
-                        <OutputList />
-                      </RelOp>
+                      <ComputeScalar>
+                        <DefinedValues />
+                        <RelOp NodeId="1" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="100" EstimateIO="0.0050" EstimateCPU="0.0005" EstimatedTotalSubtreeCost="0.0055">
+                          <OutputList />
+                          <IndexScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                            <DefinedValues />
+                            <Object Database="[AppDb]" Schema="[dbo]" Table="[T1]" Index="[IX1]" IndexKind="NonClustered" Storage="RowStore" />
+                          </IndexScan>
+                        </RelOp>
+                        <RelOp NodeId="2" PhysicalOp="Index Seek" LogicalOp="Index Seek" EstimateRows="50" EstimateIO="0.0040" EstimateCPU="0.0004" EstimatedTotalSubtreeCost="0.0044">
+                          <OutputList />
+                          <IndexScan Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                            <DefinedValues />
+                            <Object Database="[AppDb]" Schema="[dbo]" Table="[T2]" Index="[IX2]" IndexKind="NonClustered" Storage="RowStore" />
+                          </IndexScan>
+                        </RelOp>
+                        <RelOp NodeId="3" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="25" EstimateIO="0.0030" EstimateCPU="0.0003" EstimatedTotalSubtreeCost="0.0033">
+                          <OutputList />
+                          <IndexScan Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                            <DefinedValues />
+                            <Object Database="[AppDb]" Schema="[dbo]" Table="[T3]" Index="[C1]" IndexKind="Clustered" Storage="RowStore" />
+                          </IndexScan>
+                        </RelOp>
+                        <RelOp NodeId="4" PhysicalOp="Table Scan" LogicalOp="Table Scan" EstimateRows="10" EstimateIO="0.0020" EstimateCPU="0.0002" EstimatedTotalSubtreeCost="0.0022">
+                          <OutputList />
+                          <TableScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                            <DefinedValues />
+                            <Object Database="[AppDb]" Schema="[dbo]" Table="[T4]" IndexKind="Heap" Storage="RowStore" />
+                          </TableScan>
+                        </RelOp>
+                        <RelOp NodeId="5" PhysicalOp="Sort" LogicalOp="Sort" EstimateRows="5" EstimateIO="0.0010" EstimateCPU="0.0001" EstimatedTotalSubtreeCost="0.0011">
+                          <OutputList />
+                          <Sort Distinct="0" />
+                        </RelOp>
+                        <RelOp NodeId="6" PhysicalOp="Filter" LogicalOp="Filter" EstimateRows="1" EstimateIO="0" EstimateCPU="0.00001" EstimatedTotalSubtreeCost="0.00001">
+                          <OutputList />
+                          <Filter StartupExpression="0" />
+                        </RelOp>
+                      </ComputeScalar>
                     </RelOp>
                   </QueryPlan>
                 </StmtSimple>

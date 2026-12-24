@@ -215,6 +215,46 @@ public class ExplainQueryTests
     }
 
     [Fact]
+    public async Task ExplainQuery_SummaryFormat_ReportsObjectOnlyForOperatorsThatAccessIt()
+    {
+        ISqlExecutor executor = Substitute.For<ISqlExecutor>();
+        executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(CannedShowPlanXml.FullPlan);
+
+        PlanTools tools = CreateTools(executor, RestrictedOptions());
+        CallToolResult result = await tools.ExplainQuery("SELECT * FROM dbo.Orders", format: "summary", CancellationToken.None);
+
+        using JsonDocument doc = JsonDocument.Parse(GetText(result));
+        Dictionary<string, string?> objects = doc.RootElement.GetProperty("top_operations").EnumerateArray()
+            .ToDictionary(
+                o => o.GetProperty("operation").GetString()!,
+                o => o.TryGetProperty("object", out JsonElement obj) ? obj.GetString() : null);
+        Assert.Equal("[AppDb].[dbo].[Orders].[IX_Orders_Status]", objects["Index Scan"]);
+        Assert.Equal("[AppDb].[dbo].[Orders].[PK_Orders]", objects["Clustered Index Seek"]);
+        // A join must not report the table that one of its inputs reads.
+        Assert.Null(objects["Nested Loops"]);
+    }
+
+    [Fact]
+    public async Task ExplainQuery_SummaryFormat_RoundsCostsCorrectly()
+    {
+        // Before .NET 11, Math.Round(0.00025, 4) returned 0.0002 although the double is above the midpoint.
+        string plan = CannedShowPlanXml.SimplePlan
+            .Replace("StatementSubTreeCost=\"0.0033\"", "StatementSubTreeCost=\"0.00025\"", StringComparison.Ordinal)
+            .Replace("EstimateIO=\"0.0031\" EstimateCPU=\"0.0002\"", "EstimateIO=\"0\" EstimateCPU=\"0.00025\"", StringComparison.Ordinal);
+        ISqlExecutor executor = Substitute.For<ISqlExecutor>();
+        executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(plan);
+
+        PlanTools tools = CreateTools(executor, RestrictedOptions());
+        CallToolResult result = await tools.ExplainQuery("SELECT TOP 5 * FROM sys.objects", format: "summary", CancellationToken.None);
+
+        using JsonDocument doc = JsonDocument.Parse(GetText(result));
+        Assert.Equal(0.0003, doc.RootElement.GetProperty("estimated_total_cost").GetDouble());
+        Assert.Equal(0.0003, doc.RootElement.GetProperty("top_operations")[0].GetProperty("estimated_cost").GetDouble());
+    }
+
+    [Fact]
     public async Task ExplainQuery_SummaryFormat_NoMissingIndexes_ReturnsEmptyArray()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();

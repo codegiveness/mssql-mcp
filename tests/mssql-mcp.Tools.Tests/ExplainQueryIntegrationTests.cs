@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
@@ -96,6 +97,41 @@ public class ExplainQueryIntegrationTests
         Assert.True(doc.RootElement.TryGetProperty("top_operations", out JsonElement ops));
         Assert.Equal(JsonValueKind.Array, ops.ValueKind);
         Assert.True(ops.GetArrayLength() > 0, "Expected at least one RelOp in the plan.");
+    }
+
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    public async Task ExplainQuery_RealDb_ReportsObjectOfTopOperations()
+    {
+        string table = "PlanObject_" + Guid.NewGuid().ToString("N");
+        string heap = "PlanHeap_" + Guid.NewGuid().ToString("N");
+        await using SqlConnection connection = new(ConnectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            await using SqlCommand create = new($"""
+                CREATE TABLE dbo.[{table}] (Id int NOT NULL CONSTRAINT [PK_{table}] PRIMARY KEY, Value int NOT NULL);
+                CREATE TABLE dbo.[{heap}] (Id int NOT NULL);
+                """, connection);
+            await create.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+
+            CallToolResult result = await CreatePlanTools(CreateOptions()).ExplainQuery(
+                $"SELECT t.Value, h.Id FROM dbo.[{table}] t CROSS JOIN dbo.[{heap}] h", format: "summary", CancellationToken.None);
+
+            Assert.False(result.IsError ?? false, GetText(result));
+            using JsonDocument doc = JsonDocument.Parse(GetText(result));
+            Dictionary<string, string?> objects = doc.RootElement.GetProperty("top_operations").EnumerateArray()
+                .ToDictionary(
+                    o => o.GetProperty("operation").GetString()!,
+                    o => o.TryGetProperty("object", out JsonElement obj) ? obj.GetString() : null);
+            Assert.Equal($"[{connection.Database}].[dbo].[{table}].[PK_{table}]", objects["Clustered Index Scan"]);
+            Assert.Equal($"[{connection.Database}].[dbo].[{heap}]", objects["Table Scan"]);
+            Assert.Null(objects["Nested Loops"]);
+        }
+        finally
+        {
+            await using SqlCommand drop = new($"DROP TABLE IF EXISTS dbo.[{table}], dbo.[{heap}];", connection);
+            await drop.ExecuteNonQueryAsync(CancellationToken.None);
+        }
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]

@@ -214,7 +214,9 @@ public sealed class PlanTools
         double rows = TryParseDouble(relOp.Attribute("EstimateRows")?.Value) ?? 0.0;
 
         string? physicalOp = relOp.Attribute("PhysicalOp")?.Value;
-        XElement? objectEl = relOp.Element(Ns + "Object");
+        // The showplan schema puts Object inside the operator element (IndexScan, TableScan, ...), not on RelOp.
+        // Child RelOps sit deeper, so a join does not pick up the object of one of its inputs.
+        XElement? objectEl = relOp.Elements().Elements(Ns + "Object").FirstOrDefault();
         string? objectName = objectEl is null ? null : string.Join(".",
             new[] { objectEl.Attribute("Database")?.Value, objectEl.Attribute("Schema")?.Value,
                     objectEl.Attribute("Table")?.Value, objectEl.Attribute("Index")?.Value }
