@@ -248,7 +248,7 @@ Generate locks from an empty package cache and the canonical registry. The Ubunt
 
 ```sh
 export NUGET_PACKAGES="$(mktemp -d)"
-dotnet restore mssql-mcp.sln --force-evaluate --source https://api.nuget.org/v3/index.json
+dotnet restore mssql-mcp.slnx --force-evaluate --source https://api.nuget.org/v3/index.json
 
 for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 linux-musl-x64; do
   dotnet restore src/mssql-mcp/mssql-mcp.csproj -r "$rid" \
@@ -268,8 +268,8 @@ The app paths are `src/mssql-mcp/packages.lock.json` and `src/mssql-mcp/packages
 Verification must repeat each profile **without** regeneration:
 
 ```sh
-dotnet restore mssql-mcp.sln --locked-mode
-dotnet build mssql-mcp.sln --no-restore
+dotnet restore mssql-mcp.slnx --locked-mode
+dotnet build mssql-mcp.slnx --no-restore
 
 for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 linux-musl-x64; do
   dotnet restore src/mssql-mcp/mssql-mcp.csproj -r "$rid" \

@@ -126,6 +126,10 @@ The `smoke` job in `release.yml` now includes a JSON-RPC smoke step that:
 
 This regression guard would have caught issue #44 before any user hit it. It runs on every release-tagged build, against the exact trimmed artifact users will install.
 
+## Amendment 2026-12-24: one solution file
+
+`mssql-mcp.slnx` is the only solution file. With both `mssql-mcp.sln` and `mssql-mcp.slnx` in the root, a plain `dotnet build` stopped with MSB1011, and the two lists could drift apart. The fuzz project is now part of the solution, so the build, the format check, CodeQL's restore and the SBOM cover it. The SBOM gains its three packages: `SharpFuzz`, `SharpFuzz.Common` and `dnlib`. They are not shipped. Older ADRs that name `mssql-mcp.sln` mean this file.
+
 ## Amendment 2026-11-19: Windows RID is self-contained
 
 The RID matrix row for `win-x64` is now `✅` self-contained (single-file, untrimmed, managed SNI, native SNI excluded; see ADR-0002). The release workflow step is `Build win-x64` with `-p:SelfContained=true --self-contained true`. Windows npm users therefore no longer need a .NET runtime; the "framework-dependent binary" consequence above is historical. The NuGet `dotnet tool` still needs the .NET 11 runtime.

@@ -65,7 +65,7 @@ The consolidated supply-chain and process evidence that proves the server is saf
 _Avoid_: security policy, security section, security audit (use "Security Posture" for the consolidated evidence page; "SECURITY.md" for the vulnerability reporting policy; "security audit" for a point-in-time audit report)
 
 **SBOM**:
-Software Bill of Materials — a machine-readable inventory of every dependency in the build, produced as a CycloneDX `.bom.json` artifact. Generated in CI by `cyclonedx-dotnet` from `mssql-mcp.sln`, attested via `actions/attest@v4` on each GitHub Release, and attached as a Release asset. Adopters feed it into vulnerability scanners (Dependency-Track, Grype). Distinct from GitHub's dependency graph (which is UI-only and not an artifact). See ADR-0032.
+Software Bill of Materials — a machine-readable inventory of every dependency in the build, produced as a CycloneDX `.bom.json` artifact. Generated in CI by `cyclonedx-dotnet` from `mssql-mcp.slnx`, attested via `actions/attest@v4` on each GitHub Release, and attached as a Release asset. Adopters feed it into vulnerability scanners (Dependency-Track, Grype). Distinct from GitHub's dependency graph (which is UI-only and not an artifact). See ADR-0032.
 _Avoid_: dependency list, dependency graph, manifest
 
 ## Release Workflow
