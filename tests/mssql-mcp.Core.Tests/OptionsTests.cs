@@ -372,6 +372,43 @@ public class OptionsTests
         Assert.Equal("Server=lower;", options.ConnectionString);
     }
 
+    [Theory]
+    [InlineData("--connection-string")]
+    [InlineData("--access-mode")]
+    [InlineData("--query-timeout")]
+    [InlineData("--log-level")]
+    public void FindFlagWithoutValue_ValueFlagAtTheEnd_NamesTheFlag_AndParseIgnoresIt(string flag)
+    {
+        var options = MssqlMcpOptions.Parse([flag], Env(("MSSQL_CONNECTION_STRING", "Server=x;")));
+
+        Assert.Equal("Server=x;", options.ConnectionString);
+        Assert.Equal(flag, MssqlMcpOptions.FindFlagWithoutValue([flag]));
+        Assert.Null(MssqlMcpOptions.FindFlagWithoutValue([flag, "value"]));
+        Assert.Null(MssqlMcpOptions.FindFlagWithoutValue([flag + "="]));
+    }
+
+    [Theory]
+    [InlineData("Server=x;Authentication=Active Directory Default")]
+    [InlineData("Server=x;authentication = ActiveDirectoryManagedIdentity")]
+    [InlineData("Server=x;Authentication=\"active directory integrated\"")]
+    public void Parse_EntraAuthentication_IsRefusedWithoutRepeatingTheConnectionString(string connectionString)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => MssqlMcpOptions.Parse([], Env(("MSSQL_CONNECTION_STRING", connectionString))));
+        Assert.StartsWith("[startup] Unsupported authentication method", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Server=x", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("Server=x;Authentication=SqlPassword")]
+    [InlineData("Server=x;Integrated Security=True")]
+    [InlineData("not a connection string")]
+    public void Parse_KeepsConnectionStringsWithoutEntraAuthentication(string connectionString)
+    {
+        var options = MssqlMcpOptions.Parse([], Env(("MSSQL_CONNECTION_STRING", connectionString)));
+        Assert.Equal(connectionString, options.ConnectionString);
+    }
+
     [Fact]
     public void Parse_UnknownEnvVars_Ignored()
     {

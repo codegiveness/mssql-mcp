@@ -46,7 +46,20 @@ public static class LoggingSetup
         {
             // FileLoggerProvider applies PasswordObfuscator internally as defense-in-depth.
             builder.Services.AddSingleton<ILoggerProvider>(_ =>
-                new FileLoggerProvider(logFile, logFileMaxBytes, logFileMaxRolls));
+                OpenLogFile(logFile, logFileMaxBytes, logFileMaxRolls));
+        }
+    }
+
+    private static FileLoggerProvider OpenLogFile(string logFile, long maxBytes, int maxRolls)
+    {
+        try
+        {
+            return new FileLoggerProvider(logFile, maxBytes, maxRolls);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            throw new InvalidOperationException(
+                $"[startup] Cannot open the log file '{logFile}' (MSSQL_LOG_FILE): {ex.Message}", ex);
         }
     }
 
