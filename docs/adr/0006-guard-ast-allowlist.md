@@ -61,3 +61,20 @@ The Guard applies Layer 1 (statement-type allowlist via Visitor) and Layer 2 (ta
 - The blocklist is small and targeted — it covers real T-SQL dangers without making the Guard unmaintainable. If a new dangerous construct emerges in a future SQL Server version, adding it to the blocklist is a one-line `Visit` override.
 - The Guard sits *between* parsing and execution. If parsing fails (malformed T-SQL), the error surfaces to the agent as a parse error, distinct from a Guard rejection.
 - `Unrestricted` mode skips Layer 1 and Layer 2 entirely — `execute_sql` runs whatever the agent sends. Safety there is the human's responsibility, signaled by `destructiveHint=True`.
+
+## Amendment 2026-12-24: server file functions
+
+Restricted mode now also rejects, with rule `server_file_function`, a call to a system function that reads or lists files of the server at a path the caller supplies: `sys.dm_os_enumerate_filesystem`, `sys.dm_os_file_exists`, `sys.fn_dump_dblog`, `sys.fn_dump_dblog_xtp`, `sys.fn_filelog`, `sys.fn_get_audit_file`, `sys.fn_get_audit_file_v2`, `sys.fn_MSxe_read_event_stream`, `sys.fn_trace_gettable` and `sys.fn_xe_file_target_read_file`. The reason is the same as for `OPENROWSET(BULK ...)`: a privileged login could otherwise read server files.
+
+The Guard matches the last part of the function name, whatever its schema, database, quoting or case, including the `::name()` form. It folds full-width letters, ligatures and trailing blanks, which SQL Server resolves to the plain name. A user function with one of these names is rejected too. Tables, columns and aliases with these names are not affected.
+
+This list is a denylist: a later SQL Server version can add such a function, and a view or function that an administrator created over one of them is not detected. The login's grants remain the authorization boundary.
+
+## Amendment 2026-12-24: chain length limit and parser stack
+
+ScriptDom recurses for each level of the syntax tree, and a stack overflow ends the process. `SqlNestingLimit` therefore also rejects, with rule `nesting_too_deep`, SQL in which more than 10,000 operators or nesting keywords (`CASE` counts twice) can add up to one path through the tree. It counts tokens before parsing, and the count can be higher than the real depth. A comma, `SELECT` or `;` starts a new operator count, so long `IN` lists and `VALUES` rows are not affected. `IF`, `BEGIN`, `WHILE`, `JOIN`, `APPLY`, `PIVOT` and set operations add up until the next `GO`.
+
+SQL below the limit is parsed and visited on a thread with a 64 MB stack, because default stacks are smaller and differ by platform.
+
+Unlike the rules above, this limit and the parenthesis limits also apply in Unrestricted mode. The trade-off: SQL Server accepts some input that is now refused, such as 20,000 `OR` conditions, or a script with more than 10,000 `IF` statements without `GO`.
+

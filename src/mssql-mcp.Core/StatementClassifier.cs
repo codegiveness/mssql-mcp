@@ -21,26 +21,26 @@ public static class StatementClassifier
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sql);
 
-        TSql160Parser parser = new(initialQuotedIdentifiers: false);
-        IList<ParseError> errors;
-        TSqlFragment? fragment;
         try
         {
-            // Deep nesting can take the parser minutes; treat it as unclassifiable.
-            if (SqlNestingLimit.FindViolation(sql) is not null)
-            {
-                return [];
-            }
-
-            using StringReader reader = new(sql);
-            fragment = parser.Parse(reader, out errors);
+            // Deep nesting can take the parser minutes or overflow the stack; treat it as unclassifiable.
+            return SqlNestingLimit.FindViolation(sql) is not null
+                ? []
+                : SqlNestingLimit.RunWithParserStack(() => ParseAndClassify(sql));
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // Classification failures return no statements. ExecuteSql rejects that result
             // with parse_error before execution, including in Unrestricted mode.
             return [];
         }
+    }
+
+    private static List<StatementInfo> ParseAndClassify(string sql)
+    {
+        TSql160Parser parser = new(initialQuotedIdentifiers: false);
+        using StringReader reader = new(sql);
+        TSqlFragment? fragment = parser.Parse(reader, out IList<ParseError> errors);
 
         if (errors.Count > 0 || fragment is not TSqlScript script)
         {

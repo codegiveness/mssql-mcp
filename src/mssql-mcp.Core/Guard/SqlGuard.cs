@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using mssql_mcp.Core.Configuration;
@@ -14,6 +16,20 @@ namespace mssql_mcp.Core.Guard;
 public sealed class SqlGuard : IGuard
 {
     private const string Sentinel = "/* mssql-mcp */";
+
+    /// <summary>System functions that read or list files of the server at a path the caller supplies.</summary>
+    private static readonly FrozenSet<string> ServerFileFunctions = FrozenSet.Create(
+        StringComparer.OrdinalIgnoreCase,
+        "dm_os_enumerate_filesystem",
+        "dm_os_file_exists",
+        "fn_dump_dblog",
+        "fn_dump_dblog_xtp",
+        "fn_filelog",
+        "fn_get_audit_file",
+        "fn_get_audit_file_v2",
+        "fn_MSxe_read_event_stream",
+        "fn_trace_gettable",
+        "fn_xe_file_target_read_file");
 
     private readonly MssqlMcpOptions _options;
     private readonly ILogger<SqlGuard> _logger;
@@ -41,7 +57,10 @@ public sealed class SqlGuard : IGuard
                     rule: "empty_batch",
                     detail: "[guard] No executable statement found."));
             }
-            return GuardResult.Accept(sql);
+            // Deeper SQL would overflow the stack of whatever parses it next.
+            return SqlNestingLimit.FindViolation(sql) is { } violation
+                ? RejectNesting(violation)
+                : GuardResult.Accept(sql);
         }
 
         return ValidateStrict(sql);
@@ -60,21 +79,11 @@ public sealed class SqlGuard : IGuard
                 detail: "[guard] No executable statement found."));
         }
 
-        TSql160Parser parser = new(initialQuotedIdentifiers: false);
-        IList<ParseError> errors;
-        TSqlFragment? fragment;
         try
         {
-            string? nestingViolation = SqlNestingLimit.FindViolation(sql);
-            if (nestingViolation is not null)
-            {
-                return GuardResult.Reject(new GuardRejection(
-                    rule: "nesting_too_deep",
-                    detail: $"[guard] {nestingViolation}"));
-            }
-
-            using StringReader reader = new(sql);
-            fragment = parser.Parse(reader, out errors);
+            return SqlNestingLimit.FindViolation(sql) is { } violation
+                ? RejectNesting(violation)
+                : SqlNestingLimit.RunWithParserStack(() => ParseAndCheck(sql));
         }
         // Defense-in-depth: no probed input (deep nesting, huge identifiers, NUL bytes, lone
         // surrogates) makes ScriptDom 180.37.3 throw; a future version might.
@@ -85,6 +94,16 @@ public sealed class SqlGuard : IGuard
                 rule: "parse_error",
                 detail: $"Parser threw: {ex.Message}"));
         }
+    }
+
+    private static GuardResult RejectNesting(string violation) =>
+        GuardResult.Reject(new GuardRejection(rule: "nesting_too_deep", detail: $"[guard] {violation}"));
+
+    private static GuardResult ParseAndCheck(string sql)
+    {
+        TSql160Parser parser = new(initialQuotedIdentifiers: false);
+        using StringReader reader = new(sql);
+        TSqlFragment? fragment = parser.Parse(reader, out IList<ParseError> errors);
 
         // Parse errors → reject before walking the AST.
         if (errors.Count > 0)
@@ -294,6 +313,28 @@ public sealed class SqlGuard : IGuard
             SetRejection(new GuardRejection(
                 rule: "bulk_insert",
                 detail: "[guard] Restricted mode: BULK INSERT is not permitted."));
+        }
+
+        // A function is matched by its last name part, so a user function with the same name is refused too.
+        public override void Visit(SchemaObjectFunctionTableReference node) =>
+            CheckFunctionName(node.SchemaObject.BaseIdentifier);
+
+        // The ::name() form.
+        public override void Visit(BuiltInFunctionTableReference node) => CheckFunctionName(node.Name);
+
+        public override void Visit(FunctionCall node) => CheckFunctionName(node.FunctionName);
+
+        private void CheckFunctionName(Identifier name)
+        {
+            // SQL Server also resolves full-width letters, ligatures and trailing blanks to the plain name.
+            if (ServerFileFunctions.Contains(name.Value.Normalize(NormalizationForm.FormKC).TrimEnd()))
+            {
+                SetRejection(new GuardRejection(
+                    rule: "server_file_function",
+                    detail: $"[guard] Restricted mode: {name.Value} reads or lists files on the server and is not permitted.",
+                    line: name.StartLine,
+                    column: name.StartColumn));
+            }
         }
 
         public override void Visit(SchemaObjectName node)
