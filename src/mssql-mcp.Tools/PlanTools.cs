@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
@@ -81,28 +80,13 @@ public sealed class PlanTools
         {
             planXml = await _executor.ExecuteShowPlanXmlAsync(guardResult.WrappedSql, rawXml ? _options.MaxResultBytes : 0, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] explain_query exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] explain_query failed: {Message} (code {Number}, severity {Severity})", ex.Message, ex.Number, ex.Class);
-            return ToolErrors.SqlErrorOrConnection(ex, await _executor.FindNameSuggestionsAsync(ex, sql, ct).ConfigureAwait(false));
-        }
         catch (PlanTooLargeException ex)
         {
             return ToolErrors.PlanTooLarge(ex.MaxBytes);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            _logger.LogError(ex, "[internal] explain_query unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return await ToolErrors.FromQueryExceptionAsync(ex, "explain_query", sql, _executor, _options.QueryTimeout, _logger, ct).ConfigureAwait(false);
         }
 
         // format: "xml" returns raw SHOWPLAN_XML; anything else (null, "summary", unknown) → summary.

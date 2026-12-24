@@ -29,6 +29,16 @@ The field names match the sibling `postgresql-sharp-mcp`. SQL Server reports the
 
 The lookup runs only after such an error, on a separate connection without retries, with a 1-second lock timeout and a 1.5-second deadline. It returns identifiers only, limited by SQL Server metadata visibility for the login, the same names `get_object_details` shows: tables without any permission are left out, but a column-level grant also makes the table's other column names visible. Its failure never replaces the original error.
 
+### Amendment 2026-12-24: one mapping, checked against SqlClient
+
+All tools use `ToolErrors.FromException`. It corrects cases where the class differed from the table above:
+
+- SqlClient reports a command timeout as `SqlException` number -2, not as `OperationCanceledException`. Both are now `TIMEOUT`.
+- When the retries are exhausted, SqlClient throws an `AggregateException`. It is now `CONNECTION` with the message of the last attempt, not `INTERNAL`.
+- A server that does not answer is `CONNECTION`, not `SQL`. "Retries exhausted." is added only when there were retries.
+- A failure while the `database` argument is checked has the same classes. Before, the agent got only a generic message.
+- A blank `database` argument returns a message that explains the argument.
+
 ## Severity 25 (fatal SQL Server errors)
 
 Surface the error, do **not** exit the process. The agent ran a query that hit a fatal server state — it didn't cause one. Process exit would kill the MCP server for all subsequent calls. Process exit is reserved for `--validate` failures and startup config errors (handled before the MCP loop starts), not tool runtime.

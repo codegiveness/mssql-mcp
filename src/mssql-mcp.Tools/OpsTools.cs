@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
@@ -178,24 +177,11 @@ public sealed class OpsTools
         _logger.LogInformation("[tool] analyze_indexes invoked (database={Database}, query={Query})",
             database ?? "<current>", query is null ? "<workload>" : "<per-query>");
 
-        string dbPrefix;
-        if (database is not null)
+        if (await ToolErrors.CheckDatabaseAsync(_executor, database, "analyze_indexes", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
-            DatabaseValidationResult? validation = await TryValidateDatabaseAsync(database, ct).ConfigureAwait(false);
-            if (validation is null)
-            {
-                return ToolErrors.Timeout(_options.QueryTimeout);
-            }
-            if (validation is { Valid: false, Error: not null })
-            {
-                return ToolErrors.ConnectionError(validation.Error);
-            }
-            dbPrefix = SqlHelpers.QuoteIdentifier(database) + ".";
+            return invalid;
         }
-        else
-        {
-            dbPrefix = string.Empty;
-        }
+        string dbPrefix = database is null ? string.Empty : SqlHelpers.QuoteIdentifier(database) + ".";
 
         string sql;
         Dictionary<string, object> parameters = [];
@@ -217,24 +203,9 @@ public sealed class OpsTools
             rows = result.Rows;
             isTruncated = result.IsTruncated;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] analyze_indexes exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] analyze_indexes failed: {Message} (code {Number})", ex.Message, ex.Number);
-            return ToolErrors.SqlErrorOrConnection(ex);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[internal] analyze_indexes unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return ToolErrors.FromException(ex, "analyze_indexes", _options.QueryTimeout, _logger);
         }
 
         // SQL TOP (20) limits the rows; truncate to the cap for defense-in-depth in case the
@@ -265,17 +236,9 @@ public sealed class OpsTools
 
         // Server-scoped DMVs: filter by dbid via DB_ID(), not by DB prefix.
         // Still validate the database name for safety (confirm it exists and is online).
-        if (database is not null)
+        if (await ToolErrors.CheckDatabaseAsync(_executor, database, "get_top_queries", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
-            DatabaseValidationResult? validation = await TryValidateDatabaseAsync(database, ct).ConfigureAwait(false);
-            if (validation is null)
-            {
-                return ToolErrors.Timeout(_options.QueryTimeout);
-            }
-            if (validation is { Valid: false, Error: not null })
-            {
-                return ToolErrors.ConnectionError(validation.Error);
-            }
+            return invalid;
         }
 
         int clampedLimit = ClampLimit(limit, DefaultQueryLimit, MaxQueryLimit);
@@ -298,24 +261,9 @@ public sealed class OpsTools
             rows = result.Rows;
             isTruncated = result.IsTruncated;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] get_top_queries exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] get_top_queries failed: {Message} (code {Number})", ex.Message, ex.Number);
-            return ToolErrors.SqlErrorOrConnection(ex);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[internal] get_top_queries unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return ToolErrors.FromException(ex, "get_top_queries", _options.QueryTimeout, _logger);
         }
 
         // Truncate query_text to first 500 chars in C# (not SQL — keep SQL simple per ADR-0016).
@@ -344,19 +292,14 @@ public sealed class OpsTools
     {
         _logger.LogInformation("[tool] analyze_db_health invoked (database={Database})", database ?? "<current>");
 
+        if (await ToolErrors.CheckDatabaseAsync(_executor, database, "analyze_db_health", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
+        {
+            return invalid;
+        }
         string dbPrefix;
         string dbIdExpr;
         if (database is not null)
         {
-            DatabaseValidationResult? validation = await TryValidateDatabaseAsync(database, ct).ConfigureAwait(false);
-            if (validation is null)
-            {
-                return ToolErrors.Timeout(_options.QueryTimeout);
-            }
-            if (validation is { Valid: false, Error: not null })
-            {
-                return ToolErrors.ConnectionError(validation.Error);
-            }
             dbPrefix = SqlHelpers.QuoteIdentifier(database) + ".";
             dbIdExpr = "DB_ID(@database)";
         }
@@ -410,24 +353,9 @@ public sealed class OpsTools
             isTruncated |= blockRows.IsTruncated;
             if (!blockRows.IsTruncated) summaries.Add(BuildBlockingSummary(blockRows.Rows));
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] analyze_db_health exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] analyze_db_health failed: {Message} (code {Number})", ex.Message, ex.Number);
-            return ToolErrors.SqlErrorOrConnection(ex);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[internal] analyze_db_health unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return ToolErrors.FromException(ex, "analyze_db_health", _options.QueryTimeout, _logger);
         }
 
         _logger.LogInformation("[tool] analyze_db_health returned {Count} checks", summaries.Count);
@@ -435,22 +363,6 @@ public sealed class OpsTools
     }
 
     // ---------- Helpers ----------
-
-    private async Task<DatabaseValidationResult?> TryValidateDatabaseAsync(string database, CancellationToken ct)
-    {
-        try
-        {
-            return await SqlHelpers.ValidateDatabaseAsync(_executor, database, ct).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            return null;
-        }
-    }
 
     private static int ClampLimit(int? limit, int defaultLimit, int maxLimit)
     {

@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Text.Json;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
@@ -118,24 +117,9 @@ public sealed class SqlTools
                 ? await _executor.ExecuteWritingQueryAsync(sql, _options.MaxResultBytes, ct).ConfigureAwait(false)
                 : await _executor.ExecuteQueryAsync(sql, _options.MaxResultBytes, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] execute_sql exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] execute_sql failed: {Message} (code {Number}, severity {Severity})", ex.Message, ex.Number, ex.Class);
-            return ToolErrors.SqlErrorOrConnection(ex, await _executor.FindNameSuggestionsAsync(ex, sql, ct).ConfigureAwait(false));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[internal] execute_sql unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return await ToolErrors.FromQueryExceptionAsync(ex, "execute_sql", sql, _executor, _options.QueryTimeout, _logger, ct).ConfigureAwait(false);
         }
 
         _logger.LogInformation("[tool] execute_sql returned {Count} rows", result.Rows.Count);
@@ -168,24 +152,9 @@ public sealed class SqlTools
         {
             rowsAffected = await _executor.ExecuteNonQueryAsync(sql, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] execute_sql exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] execute_sql failed: {Message} (code {Number}, severity {Severity})", ex.Message, ex.Number, ex.Class);
-            return ToolErrors.SqlErrorOrConnection(ex, await _executor.FindNameSuggestionsAsync(ex, sql, ct).ConfigureAwait(false));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[internal] execute_sql unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return await ToolErrors.FromQueryExceptionAsync(ex, "execute_sql", sql, _executor, _options.QueryTimeout, _logger, ct).ConfigureAwait(false);
         }
 
         // Build one status object per classified statement per ADR-0009. For a single-statement
