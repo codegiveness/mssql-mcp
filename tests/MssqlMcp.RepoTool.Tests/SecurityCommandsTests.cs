@@ -282,6 +282,24 @@ public sealed class SecurityCommandsTests
         Assert.Throws<SecurityPolicyException>(() => SecurityCommands.ValidateNpmManifest(upstream, manifest));
     }
 
+    [Theory]
+    [InlineData("package-lock.json", "\"resolved\": \"https://user:secret@registry.npmjs.org:99999/a.tgz\",")]
+    [InlineData("package-lock.json", "\"resolved\": \"https://user:secret@[::1]extra/a.tgz\",")]
+    [InlineData("packages.lock.json", "\"source\": \"https://user:secret@bad%zz.test/index.json\"")]
+    public void UnparseableLockfileUrlsAreFindingsThatDoNotRepeatTheUrl(string path, string line)
+    {
+        var finding = Assert.Single(SecurityCommands.InspectLockLine(path, 7, line));
+        Assert.Equal(new SecurityCommands.EndpointFinding("lockfile-registry", path, 7, null, "unparseable-url"), finding);
+    }
+
+    [Theory]
+    [InlineData("\"resolved\": \"promzard-disabled\",")]
+    [InlineData("\"resolved\": \"https://registry.npmjs.org/a/-/a-1.0.0.tgz\",")]
+    public void LockfilePlaceholdersAndReviewedRegistryUrlsAreNotFindings(string line)
+    {
+        Assert.Empty(SecurityCommands.InspectLockLine("package-lock.json", 1, line));
+    }
+
     private static MemoryStream Tar(params (string Name, TarEntryType Type, string Content)[] entries)
     {
         var stream = new MemoryStream();

@@ -427,8 +427,10 @@ internal static partial class RuntimeChecks
         {
             return File.OpenRead(path);
         }
-        int flags = OperatingSystem.IsMacOS() ? 0x104 : 0x20800; // O_NOFOLLOW | O_NONBLOCK
-        int descriptor = OpenUnix(path, flags);
+        OSPlatform platform = OperatingSystem.IsMacOS() ? OSPlatform.OSX
+            : OperatingSystem.IsLinux() ? OSPlatform.Linux
+            : OSPlatform.Create("OTHER UNIX");
+        int descriptor = OpenUnix(path, NoFollowOpenFlags(platform, RuntimeInformation.ProcessArchitecture));
         if (descriptor < 0)
         {
             throw new IOException("Unable to safely open a retained corpus sample.",
@@ -444,6 +446,16 @@ internal static partial class RuntimeChecks
             handle.Dispose();
             throw;
         }
+    }
+
+    // O_NOFOLLOW | O_NONBLOCK for open(2). Linux values differ between architectures, so an
+    // unlisted one is refused: a wrong value would silently follow symbolic links.
+    internal static int NoFollowOpenFlags(OSPlatform platform, Architecture architecture)
+    {
+        if (platform == OSPlatform.OSX) return 0x104;
+        if (platform == OSPlatform.Linux && architecture == Architecture.X64) return 0x20800;
+        if (platform == OSPlatform.Linux && architecture == Architecture.Arm64) return 0x8800;
+        throw new PlatformNotSupportedException($"No reviewed open flags for {platform} on {architecture}.");
     }
 
     [LibraryImport("libc", EntryPoint = "open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
