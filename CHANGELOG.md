@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.5](https://github.com/codegiveness/mssql-mcp/compare/v0.6.4...v0.6.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* accept queries that start with WITH in restricted mode ([#235](https://github.com/codegiveness/mssql-mcp/issues/235)) ([52c2164](https://github.com/codegiveness/mssql-mcp/commit/52c216449fc8e689c22d9ebd594d0aa9c957d76a))
+* do not repeat batches that write after a transient failure ([#237](https://github.com/codegiveness/mssql-mcp/issues/237)) ([9ca4613](https://github.com/codegiveness/mssql-mcp/commit/9ca46139f08327750fd623637e20c62b129fb021))
+* end cleanly on startup and transport failures ([#246](https://github.com/codegiveness/mssql-mcp/issues/246)) ([bb22490](https://github.com/codegiveness/mssql-mcp/commit/bb22490681c07047f85e7c56105217bad8283f90))
+* mask every password spelling in logs and keep logging when rotation fails ([#248](https://github.com/codegiveness/mssql-mcp/issues/248)) ([d9837a2](https://github.com/codegiveness/mssql-mcp/commit/d9837a22bb9b08e060f3c44c79a311401c7cc35a))
+* refuse server file functions and SQL that overflows the stack ([#247](https://github.com/codegiveness/mssql-mcp/issues/247)) ([a8a0f2b](https://github.com/codegiveness/mssql-mcp/commit/a8a0f2b180c0e4fb37adb5872ddad68689ad48d4))
+* report late errors and results that execute_sql leaves out ([#236](https://github.com/codegiveness/mssql-mcp/issues/236)) ([c422c4d](https://github.com/codegiveness/mssql-mcp/commit/c422c4d6f24e517fb3aa998b47dea1cf671fcb3f))
+* report the object of each top operation in explain_query ([#240](https://github.com/codegiveness/mssql-mcp/issues/240)) ([5df143d](https://github.com/codegiveness/mssql-mcp/commit/5df143de8fda7680a18436d52124dbcee9ad61c0))
+* report timeouts and connection failures with their documented error class ([#239](https://github.com/codegiveness/mssql-mcp/issues/239)) ([e8e58ee](https://github.com/codegiveness/mssql-mcp/commit/e8e58eed894887ba956bc94a8b7c154dd8112e21))
+* report unparseable lockfile URLs and use per-architecture open flags ([#245](https://github.com/codegiveness/mssql-mcp/issues/245)) ([fa6224a](https://github.com/codegiveness/mssql-mcp/commit/fa6224a5149e41046ca7ddde9b0ca4689487aff0))
+* return vector values as JSON array text ([#244](https://github.com/codegiveness/mssql-mcp/issues/244)) ([ffbee15](https://github.com/codegiveness/mssql-mcp/commit/ffbee1581ebd023f10324e580f269aa43799fbd6))
+* scope and match analyze_indexes filters and widen size arithmetic ([#241](https://github.com/codegiveness/mssql-mcp/issues/241)) ([d440f5c](https://github.com/codegiveness/mssql-mcp/commit/d440f5cfecf1781e5d434cac1a7d014f7ba43509))
+* **security:** replace vulnerable promzard with a stub in the npm runtime ([#221](https://github.com/codegiveness/mssql-mcp/issues/221)) ([63d64d0](https://github.com/codegiveness/mssql-mcp/commit/63d64d062696c6b104c1477cf36cdd0f7e8dd65f))
+
 ## [0.6.4](https://github.com/codegiveness/mssql-mcp/compare/v0.6.3...v0.6.4) (2026-12-22)
 
 
