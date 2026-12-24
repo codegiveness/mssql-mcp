@@ -731,7 +731,8 @@ All runtime parameters are configurable via environment variable. Precedence: CL
 | `MSSQL_LOG_FILE_MAX_BYTES` | `52428800` (50 MB) | (none) | Byte threshold for active file rotation per ADR-0030; `0` disables rotation |
 | `MSSQL_LOG_FILE_MAX_ROLLS` | `3` | (none) | Number of archived files (`<path>.1`..`<path>.{n}`) retained per ADR-0030 |
 | `MSSQL_MAX_RESULT_BYTES` | `10485760` (10 MB) | (none) | Result byte-size safety net; `0` disables |
-| `MSSQL_RETRY_COUNT` | `3` | (none) | Transient-failure retry count (after first attempt) |
+| `MSSQL_RETRY_COUNT` | `3` | (none) | Transient-failure retry count (after first attempt), for connections and read-only queries |
+| `MSSQL_RETRY_WRITES` | `false` | `--retry-writes` | Also repeat batches that write after a transient failure such as a deadlock. Statements that already committed run again |
 | `MSSQL_RETRY_INTERVAL` | `2` seconds | (none) | Min backoff for transient retries |
 | `MSSQL_RETRY_INTERVAL_MAX` | `10` seconds | (none) | Max backoff for transient retries |
 
@@ -753,6 +754,7 @@ Usage: mssql-mcp [options]
   --access-mode          restricted | unrestricted (default: restricted, env: MSSQL_ACCESS_MODE)
   --query-timeout        Per-query timeout in seconds (default: 30, env: MSSQL_QUERY_TIMEOUT)
   --log-level            trace | debug | info | warning | error | critical (default: info, env: MSSQL_LOG_LEVEL)
+  --retry-writes         Repeat a write batch after a transient failure; can write twice (default: false, env: MSSQL_RETRY_WRITES)
 
 To update mssql-mcp:
   npm install -g @codegiveness/mssql-mcp@latest

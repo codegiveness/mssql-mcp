@@ -28,7 +28,7 @@ public static class McpServerSetup
         services.AddSingleton<ISqlExecutor>(sp =>
             new SqlExecutor(options.ConnectionString, options.QueryTimeout,
                 options.RetryCount, options.RetryIntervalMin, options.RetryIntervalMax,
-                sp.GetRequiredService<ILogger<SqlExecutor>>()));
+                sp.GetRequiredService<ILogger<SqlExecutor>>(), options.RetryWrites));
 
         services.AddSingleton<IGuard>(sp =>
             new SqlGuard(options, sp.GetRequiredService<ILogger<SqlGuard>>()));

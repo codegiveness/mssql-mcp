@@ -62,7 +62,10 @@ public static class StatementClassifier
     private static StatementInfo ClassifyStatement(TSqlStatement stmt) => new(
         StatementType: MapStatementType(stmt),
         ObjectName: MapObjectName(stmt),
-        RowsAffected: -1);
+        RowsAffected: -1)
+    {
+        CreatesTable = stmt is SelectStatement { Into: not null },
+    };
 
     private static string MapStatementType(TSqlStatement stmt) => stmt switch
     {
@@ -179,4 +182,8 @@ public static class StatementClassifier
 /// <param name="StatementType">Canonical type name like <c>UPDATE</c>, <c>CREATE_TABLE</c>. <c>SELECT</c> for SELECT. <c>UNKNOWN</c> for anything not in the explicit map.</param>
 /// <param name="ObjectName">For DDL: the affected object (e.g. <c>dbo.NewTable</c>). Null for DML and statements without a single clear object name.</param>
 /// <param name="RowsAffected">Always <c>-1</c> here — populated by <c>execute_sql</c> after execution via <c>ExecuteNonQueryAsync</c>. <c>-1</c> is the SQL Server sentinel for "rows-affected not reported".</param>
-public sealed record StatementInfo(string StatementType, string? ObjectName, int RowsAffected);
+public sealed record StatementInfo(string StatementType, string? ObjectName, int RowsAffected)
+{
+    /// <summary>True for <c>SELECT ... INTO</c>, which is reported as <c>SELECT</c> but writes.</summary>
+    public bool CreatesTable { get; init; }
+}

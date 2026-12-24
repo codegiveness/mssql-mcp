@@ -31,6 +31,8 @@ public sealed class MssqlMcpOptions
     public const string EnvRetryIntervalMin = "MSSQL_RETRY_INTERVAL";
     /// <summary>Environment variable name for the maximum transient retry backoff interval.</summary>
     public const string EnvRetryIntervalMax = "MSSQL_RETRY_INTERVAL_MAX";
+    /// <summary>Environment variable name for repeating write batches after a transient failure.</summary>
+    public const string EnvRetryWrites = "MSSQL_RETRY_WRITES";
 
     // Defaults per ADR-0004 and ADR-0015. Exposed as constants so tests and SqlExecutor
     // can reference the same source of truth instead of hardcoding literals.
@@ -55,6 +57,8 @@ public sealed class MssqlMcpOptions
     public const string CliQueryTimeout = "--query-timeout";
     /// <summary>CLI flag for the log level.</summary>
     public const string CliLogLevel = "--log-level";
+    /// <summary>CLI flag for repeating write batches after a transient failure.</summary>
+    public const string CliRetryWrites = "--retry-writes";
     /// <summary>CLI flag for the pre-flight connection validation.</summary>
     public const string CliValidate = "--validate";
 
@@ -93,6 +97,8 @@ public sealed class MssqlMcpOptions
     public int RetryIntervalMin { get; set; } = DefaultRetryIntervalMin;
     /// <summary>Maximum transient retry backoff in seconds (per ADR-0004).</summary>
     public int RetryIntervalMax { get; set; } = DefaultRetryIntervalMax;
+    /// <summary>Whether a batch that writes is repeated after a transient failure (per ADR-0004). Off by default.</summary>
+    public bool RetryWrites { get; set; }
 
     /// <summary>
     /// Parses args + env into a validated <see cref="MssqlMcpOptions"/>.
@@ -237,6 +243,19 @@ public sealed class MssqlMcpOptions
                     $"[startup] Invalid retry interval max '{retryMaxRaw}'. Must be a non-negative integer.");
             }
             options.RetryIntervalMax = parsedMax;
+        }
+
+        // Retry writes: CLI > env > default (false). The bare flag means true.
+        string? retryWritesRaw = (args.Contains(CliRetryWrites) ? bool.TrueString : GetCliValue(args, CliRetryWrites))
+            ?? GetEnv(env, EnvRetryWrites);
+        if (!string.IsNullOrWhiteSpace(retryWritesRaw))
+        {
+            if (!bool.TryParse(retryWritesRaw, out bool parsedRetryWrites))
+            {
+                throw new InvalidOperationException(
+                    $"[startup] Invalid retry writes value '{retryWritesRaw}'. Accepted values: true, false.");
+            }
+            options.RetryWrites = parsedRetryWrites;
         }
 
         ValidateRetryBounds(options);

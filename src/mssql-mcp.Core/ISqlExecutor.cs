@@ -34,6 +34,13 @@ public interface ISqlExecutor
         CancellationToken ct);
 
     /// <summary>
+    /// Executes a query that also writes (<c>SELECT ... INTO</c>). Like
+    /// <see cref="ExecuteNonQueryAsync"/>, it is not repeated after a transient failure unless
+    /// the server is configured to retry writes.
+    /// </summary>
+    Task<SqlQueryResult> ExecuteWritingQueryAsync(string sql, long maxResultBytes, CancellationToken ct);
+
+    /// <summary>
     /// Executes a non-query SQL batch (DML/DDL) and returns the cumulative rows-affected count.
     /// Used by <c>execute_sql</c> in Unrestricted mode per ADR-0009 (non-rowset return shape).
     /// </summary>

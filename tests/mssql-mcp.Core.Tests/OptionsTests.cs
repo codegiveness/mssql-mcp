@@ -57,6 +57,34 @@ public class OptionsTests
         Assert.Equal("Server=eq;Database=Eq;", options.ConnectionString);
     }
 
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData(null, "true", true)]
+    [InlineData("--retry-writes", null, true)]
+    [InlineData("--retry-writes=false", "true", false)]
+    public void Parse_RetryWrites_CliWinsOverEnv_AndDefaultsToOff(string? flag, string? env, bool expected)
+    {
+        var variables = new Dictionary<string, string>();
+        if (env is not null)
+        {
+            variables["MSSQL_RETRY_WRITES"] = env;
+        }
+
+        MssqlMcpOptions options = MssqlMcpOptions.Parse(
+            flag is null ? ["--connection-string", "Server=x;"] : ["--connection-string", "Server=x;", flag],
+            variables);
+
+        Assert.Equal(expected, options.RetryWrites);
+    }
+
+    [Fact]
+    public void Parse_RetryWrites_RejectsOtherValues()
+    {
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => MssqlMcpOptions.Parse(
+            ["--connection-string", "Server=x;", "--retry-writes=maybe"], new Dictionary<string, string>()));
+        Assert.StartsWith("[startup] Invalid retry writes value 'maybe'", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Parse_Defaults_Applied()
     {
