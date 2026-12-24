@@ -33,6 +33,7 @@ Rejected: returning every result set, because it changes the shape that existing
 | `varbinary`, `binary`, `image` | base64 string |
 | `char`, `varchar`, `nchar`, `nvarchar`, `text`, `ntext` | JSON string |
 | `geography`, `geometry`, `hierarchyid`, `xml` | string (`.ToString()`) |
+| `vector` | string holding the JSON array that `CAST(v AS varchar(max))` returns, for example `[1.0000000e+000,-2.5000000e+000]`; a value that eight significant digits would change gets nine |
 | `NULL` | JSON `null` |
 
 SQL Server `decimal`/`numeric` supports precision up to 38 digits, beyond CLR `decimal`. Coercion formats `SqlDecimal` directly instead of converting through its CLR `Value`, preserving all digits and scale without overflow or rounding.
@@ -59,3 +60,8 @@ SQL Server `decimal`/`numeric` supports precision up to 38 digits, beyond CLR `d
 The coercion layer's output set — the types that can appear as values in a `Dictionary<string,object?>` row — is a closed set: `string`, `int`, `long`, `double`, `bool`, `null`. These types, plus `object` and `Dictionary<string,object?>` itself, are registered in `McpJsonContext` (a `JsonSerializerContext` subclass) via `[JsonSerializable]` attributes. This is required because `PublishTrimmed=true` disables `System.Text.Json` reflection-based serialization at runtime (issue #44).
 
 **Invariant**: any future addition of a value type to `TypeCoercion.Coerce` (e.g. a new `Sql*` type mapping) MUST be accompanied by a matching `[JsonSerializable]` entry in `McpJsonContext` if the coerced output type is not already registered. The build will not catch a missing registration (the source generator only warns about declared types, not runtime types); the failure manifests at runtime as `InvalidOperationException: Reflection-based serialization has been disabled`. The release smoke step (ADR-0014) catches this before users hit it.
+
+## Amendment 2026-12-24: vector columns
+
+SqlClient returns a `float32` `vector` column as `SqlVector<float>`, which has no text conversion. The coercion layer writes the text that SQL Server prints for the vector, with the invariant culture. SQL Server prints eight significant digits, which do not identify every `float32` value, so such a value gets a ninth digit and can differ from the server's text in the last digits. `float16` vectors arrive from SqlClient as `varchar` text and pass through unchanged.
+

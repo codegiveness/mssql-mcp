@@ -1,6 +1,8 @@
 using System.Data.SqlTypes;
 using System.Globalization;
+using System.Text;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlTypes;
 
 namespace mssql_mcp.Core;
 
@@ -13,6 +15,7 @@ namespace mssql_mcp.Core;
 /// decimal/numeric/money/smallmoney → string (preserves precision)
 /// date/time types → ISO 8601 string
 /// binary types → base64 string
+/// vector → string holding the JSON array that SQL Server prints for it
 /// integer/float types → .NET number (int/long/double) — serialized as JSON number
 /// NULL → null
 /// Everything else → .ToString()
@@ -75,11 +78,35 @@ public static class TypeCoercion
             // SqlXml (returned as SqlXml for xml columns).
             SqlXml sqlXml => sqlXml.Value,
 
+            SqlVector<float> vector => VectorText(vector.Memory.Span),
+
             // Fallback: Sql* types not in the explicit list (geography/geometry/hierarchyid come back as objects).
             // Use .ToString() per ADR-0009.
             IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString(),
         };
+    }
+
+    // The format of CAST(v AS varchar(max)). Its eight significant digits do not identify every float,
+    // so a value that would change gets a ninth.
+    private static string VectorText(ReadOnlySpan<float> values)
+    {
+        StringBuilder text = new("[", values.Length * 16);
+        Span<char> number = stackalloc char[16];
+        for (int i = 0; i < values.Length; i++)
+        {
+            if (i > 0)
+            {
+                text.Append(',');
+            }
+            values[i].TryFormat(number, out int length, "e7", CultureInfo.InvariantCulture);
+            if (float.Parse(number[..length], CultureInfo.InvariantCulture) != values[i])
+            {
+                values[i].TryFormat(number, out length, "e8", CultureInfo.InvariantCulture);
+            }
+            text.Append(number[..length]);
+        }
+        return text.Append(']').ToString();
     }
 
     /// <summary>
