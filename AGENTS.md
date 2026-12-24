@@ -37,8 +37,8 @@ If any check fails, the push is blocked. No exceptions.
 
 |Check|Command|Expected outcome|
 |---|---|---|
-|Unit tests|`dotnet test --solution mssql-mcp.sln -- --filter-not-trait Category=Integration`|All pass, 0 failed|
-|Integration tests|`INTEGRATION=true MSSQL_CONNECTION_STRING="..." dotnet test --solution mssql-mcp.sln`|All pass (requires live SQL Server)|
+|Unit tests|`dotnet test --solution mssql-mcp.slnx -- --filter-not-trait Category=Integration`|All pass, 0 failed|
+|Integration tests|`INTEGRATION=true MSSQL_CONNECTION_STRING="..." dotnet test --solution mssql-mcp.slnx`|All pass (requires live SQL Server)|
 |Validate connection|`dotnet run --project src/mssql-mcp -- --validate` (with `.env` loaded)|`[startup] Connection validated successfully.` exit 0|
 |Help command|`mssql-mcp --help` (or `dotnet run --project src/mssql-mcp -- --help`)|Prints usage block, exit 0|
 |Unknown-arg error|`mssql-mcp upgrade` (or `dotnet run --project src/mssql-mcp -- upgrade`)|`mssql-mcp: unknown argument 'upgrade'.` to stderr, exit 1|
@@ -46,7 +46,7 @@ If any check fails, the push is blocked. No exceptions.
 |README linter|`dotnet run --project tools/MssqlMcp.RepoTool -- lint-readme-snippets`|All snippets valid + badge URLs well-formed|
 |Version consistency|`dotnet run --project tools/MssqlMcp.RepoTool -- check-version-consistency`|`Version consistency: all stamps match.` exit 0|
 |LSP diagnostics|Run LSP diagnostics on changed files|0 errors|
-|Format check|`dotnet format mssql-mcp.sln --verify-no-changes --no-restore`|Clean (no changes needed)|
+|Format check|`dotnet format mssql-mcp.slnx --verify-no-changes --no-restore`|Clean (no changes needed)|
 |MCP stdio smoke test|`dotnet run --project tools/MssqlMcp.RepoTool -- mcp-smoke` (with `.env` loaded)|`[PASS] tools/list: 9 tools found` + `[PASS] list_databases: returned N databases` + `ALL CHECKS PASSED`|
 
 ## MCP stdio smoke test — MANDATORY

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/fuzz/">
+    <Project Path="fuzz/mssql-mcp.Fuzz/mssql-mcp.Fuzz.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/mssql-mcp.Core/mssql-mcp.Core.csproj" />
     <Project Path="src/mssql-mcp.Tools/mssql-mcp.Tools.csproj" />

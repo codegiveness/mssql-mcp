@@ -25,7 +25,7 @@ dotnet build
 Three projects, one solution:
 
 ```
-mssql-mcp.sln
+mssql-mcp.slnx
 src/
   mssql-mcp.Core/       # Guard, SqlExecutor, Options — no MCP deps
   mssql-mcp.Tools/      # 9 tool classes with [McpServerTool]
@@ -33,6 +33,7 @@ src/
 tests/
   mssql-mcp.Core.Tests/ # Guard AST validation, type coercion, etc.
   mssql-mcp.Tools.Tests/ # Tool attribute wiring, schema tests
+fuzz/mssql-mcp.Fuzz/    # SharpFuzz target for ScriptDom and Guard
 npm/                    # npm package (shim + per-platform binaries)
 docs/adr/               # Architectural Decision Records
 ```
@@ -44,7 +45,7 @@ The dependency graph is `Core ← Tools ← App`. Cross-project references enfor
 ### Unit tests (fast, no external dependencies)
 
 ```bash
-dotnet test --solution mssql-mcp.sln -- --filter-not-trait Category=Integration
+dotnet test --solution mssql-mcp.slnx -- --filter-not-trait Category=Integration
 ```
 
 The unit command excludes the opt-in SQL cases. Load `.env` before local tests or `--validate`; never commit it.
@@ -57,7 +58,7 @@ docker run -e "ACCEPT_EULA=1" -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" \
   -p 1433:1433 --name mssql-test -d mcr.microsoft.com/mssql/server:2022-latest
 
 # Run integration tests
-INTEGRATION=true MSSQL_CONNECTION_STRING="Server=localhost;User Id=sa;Password=YourStrong!Passw0rd;Encrypt=True;TrustServerCertificate=True;" dotnet test --solution mssql-mcp.sln
+INTEGRATION=true MSSQL_CONNECTION_STRING="Server=localhost;User Id=sa;Password=YourStrong!Passw0rd;Encrypt=True;TrustServerCertificate=True;" dotnet test --solution mssql-mcp.slnx
 ```
 
 Integration tests are tagged `[Trait("Category", "Integration")]` and skipped by default.
@@ -72,8 +73,8 @@ Run these checks before pushing or opening a PR. If any check fails, the push is
 
 | Check | Command | Expected outcome |
 |-------|---------|------------------|
-| Unit tests | `dotnet test --solution mssql-mcp.sln -- --filter-not-trait Category=Integration` | All pass, 0 failed |
-| Integration tests | `INTEGRATION=true MSSQL_CONNECTION_STRING="..." dotnet test --solution mssql-mcp.sln` | All pass (requires live SQL Server) |
+| Unit tests | `dotnet test --solution mssql-mcp.slnx -- --filter-not-trait Category=Integration` | All pass, 0 failed |
+| Integration tests | `INTEGRATION=true MSSQL_CONNECTION_STRING="..." dotnet test --solution mssql-mcp.slnx` | All pass (requires live SQL Server) |
 | Validate connection | `dotnet run --project src/mssql-mcp -- --validate` (with `.env` loaded) | `[startup] Connection validated successfully.` exit 0 |
 | Help command | `mssql-mcp --help` (or `dotnet run --project src/mssql-mcp -- --help`) | Prints usage block, exit 0 |
 | Unknown-arg error | `mssql-mcp upgrade` (or `dotnet run --project src/mssql-mcp -- upgrade`) | `mssql-mcp: unknown argument 'upgrade'.` to stderr, exit 1 |
@@ -81,7 +82,7 @@ Run these checks before pushing or opening a PR. If any check fails, the push is
 | README linter | `dotnet run --project tools/MssqlMcp.RepoTool -- lint-readme-snippets` | All snippets valid + badge URLs well-formed |
 | Version consistency | `dotnet run --project tools/MssqlMcp.RepoTool -- check-version-consistency` | All stamps match, exit 0 |
 | LSP diagnostics | Run LSP diagnostics on changed files | 0 errors |
-| Format check | `dotnet format mssql-mcp.sln --verify-no-changes --no-restore` | Clean (no changes needed) |
+| Format check | `dotnet format mssql-mcp.slnx --verify-no-changes --no-restore` | Clean (no changes needed) |
 | MCP stdio smoke test | `dotnet run --project tools/MssqlMcp.RepoTool -- mcp-smoke` (with `.env` loaded) | `[PASS] tools/list: 9 tools found` + `[PASS] list_databases: returned N databases` + `ALL CHECKS PASSED` |
 
 ## Coding Standards
@@ -162,7 +163,7 @@ No strict convention — just use descriptive names:
 
 ### PR checklist
 
-- [ ] Tests pass (`dotnet test --solution mssql-mcp.sln -- --filter-not-trait Category=Integration`)
+- [ ] Tests pass (`dotnet test --solution mssql-mcp.slnx -- --filter-not-trait Category=Integration`)
 - [ ] New code has unit tests
 - [ ] No type suppressions or null-forgiving operators added
 - [ ] Public APIs documented with XML comments

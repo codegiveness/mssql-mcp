@@ -880,9 +880,9 @@ See [SECURITY.md](./SECURITY.md). Do not open a public issue for security vulner
 ```bash
 git clone https://github.com/codegiveness/mssql-mcp.git
 cd mssql-mcp
-dotnet restore mssql-mcp.sln
-dotnet build mssql-mcp.sln
-dotnet test --solution mssql-mcp.sln -- --filter-not-trait Category=Integration
+dotnet restore mssql-mcp.slnx
+dotnet build mssql-mcp.slnx
+dotnet test --solution mssql-mcp.slnx -- --filter-not-trait Category=Integration
 ```
 
 Unit tests exclude the opt-in SQL integration cases. Load `.env` before local tests or `--validate`; keep it untracked.
@@ -895,7 +895,7 @@ docker run -e "ACCEPT_EULA=1" -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" \
   -p 1433:1433 --name mssql-test -d mcr.microsoft.com/mssql/server:2022-latest
 
 # Run integration tests
-INTEGRATION=true MSSQL_CONNECTION_STRING="Server=localhost;User Id=sa;Password=YourStrong!Passw0rd;Encrypt=True;TrustServerCertificate=True;" dotnet test --solution mssql-mcp.sln
+INTEGRATION=true MSSQL_CONNECTION_STRING="Server=localhost;User Id=sa;Password=YourStrong!Passw0rd;Encrypt=True;TrustServerCertificate=True;" dotnet test --solution mssql-mcp.slnx
 ```
 
 Integration tests are tagged `[Trait("Category", "Integration")]` and skipped by default.
@@ -969,7 +969,7 @@ The smoke loads ordinary `.env` assignments without executing shell expressions;
 
 ```bash
 # Build first so the smoke exercises current source, not an older local executable.
-dotnet build mssql-mcp.sln
+dotnet build mssql-mcp.slnx
 dotnet run --project tools/MssqlMcp.RepoTool -- mcp-smoke
 ```
 
@@ -980,7 +980,7 @@ and verification limits are recorded in [the engineering evidence](docs/security
 ### Project layout
 
 ```
-mssql-mcp.sln
+mssql-mcp.slnx
 src/
   mssql-mcp.Core/       # Guard, SqlExecutor, Options — no MCP deps
   mssql-mcp.Tools/      # 9 tool classes with [McpServerTool]
@@ -990,6 +990,7 @@ tests/
   MssqlMcp.RepoTool.Tests/ # Release, archive, scanner, smoke-response, and corpus boundaries
   mssql-mcp.Tools.Tests/ # Tool attribute wiring, schema tests
 tools/MssqlMcp.RepoTool/ # Nonshipping C# repository tooling; no application references
+fuzz/mssql-mcp.Fuzz/    # SharpFuzz target for ScriptDom and Guard
 npm/                    # npm package: bin shim + per-platform packages + smoke test
 docs/adr/               # Architectural Decision Records
 ```

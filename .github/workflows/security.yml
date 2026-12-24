@@ -115,9 +115,9 @@ jobs:
       # workflow/PR. CI and Release also call the same helpers on their own outputs.
       - name: Generate CycloneDX SBOM from locked dependencies
         run: |
-          dotnet restore mssql-mcp.sln --locked-mode
+          dotnet restore mssql-mcp.slnx --locked-mode
           dotnet tool restore
-          dotnet dotnet-CycloneDX mssql-mcp.sln --output-format json --output artifacts/sbom
+          dotnet dotnet-CycloneDX mssql-mcp.slnx --output-format json --output artifacts/sbom
       - name: Build actual Docker image
         run: docker build -t mssql-mcp-test .
       - name: Assess image, SBOM and tooling with fresh advisories and block HIGH/CRITICAL
