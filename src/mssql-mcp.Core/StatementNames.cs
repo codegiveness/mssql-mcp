@@ -300,7 +300,11 @@ internal sealed class StatementNames : TSqlFragmentVisitor
     private sealed record Source(string? Name, bool HasAlias, TableName? Table)
     {
         public bool IsNamed(string name, string? schema) =>
-            SameName(Name, name) && (schema is null || (!HasAlias && (Table?.Schema is null || SameName(Table.Schema, schema))));
+            SameName(Name, name) && (schema is null || MayBeInSchema(schema));
+
+        /// <summary>An alias hides the schema; a table written without a schema can be in any.</summary>
+        private bool MayBeInSchema(string schema) =>
+            !HasAlias && (Table?.Schema is null || SameName(Table.Schema, schema));
     }
 
     private sealed class Scope(Scope? parent)
