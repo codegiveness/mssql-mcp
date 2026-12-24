@@ -30,19 +30,19 @@ public sealed class PasswordObfuscatingLoggerProvider(ILoggerProvider inner) : I
             Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
-            string original = formatter(state, exception);
-            string obfuscated = PasswordObfuscator.Obfuscate(original);
-            inner.Log(
-                logLevel,
-                eventId,
-                new ObfuscatedState(obfuscated),
-                null,
-                static (s, e) => s.Message);
-        }
+            if (!inner.IsEnabled(logLevel))
+            {
+                return;
+            }
 
-        private sealed class ObfuscatedState(string message)
-        {
-            public string Message { get; } = message;
+            // The exception becomes masked text here: passing the object on would let the wrapped
+            // provider print its unmasked message.
+            string obfuscated = PasswordObfuscator.Obfuscate(formatter(state, exception));
+            if (exception is not null)
+            {
+                obfuscated += Environment.NewLine + PasswordObfuscator.Obfuscate(exception.ToString());
+            }
+            inner.Log(logLevel, eventId, obfuscated, null, static (message, _) => message);
         }
     }
 }

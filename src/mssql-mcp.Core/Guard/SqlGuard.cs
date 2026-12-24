@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using mssql_mcp.Core.Configuration;
+using mssql_mcp.Core.Logging;
 
 namespace mssql_mcp.Core.Guard;
 
@@ -89,7 +90,7 @@ public sealed class SqlGuard : IGuard
         // surrogates) makes ScriptDom 180.37.3 throw; a future version might.
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogError(ex, "[guard] Parser threw unexpected exception");
+            _logger.ParserFailed(ex);
             return GuardResult.Reject(new GuardRejection(
                 rule: "parse_error",
                 detail: $"Parser threw: {ex.Message}"));

@@ -127,7 +127,7 @@ internal static class ToolErrors
         }
 
         string notice = $"[truncated] Result exceeded {maxBytes} bytes. {returned} rows returned, more exist. Narrow with WHERE, TOP, or OFFSET/FETCH.";
-        logger?.LogWarning("[byte-cap] Truncated at {Bytes} bytes, {Rows} rows returned (threshold {Threshold})", totalBytes, returned, maxBytes);
+        logger?.ResultTruncated(totalBytes, returned, maxBytes);
 
         // Two TextContent items: data array first, truncation notice second.
         return new CallToolResult
@@ -172,12 +172,12 @@ internal static class ToolErrors
 
         if (ex is OperationCanceledException || (sql is { Number: CommandTimeoutNumber } && !IsUnreachable(sql)))
         {
-            logger.LogError("[timeout] {Tool} exceeded {Timeout}s command timeout", tool, timeoutSeconds);
+            logger.ToolTimedOut(tool, timeoutSeconds);
             return Timeout(timeoutSeconds);
         }
         if (sql is not null)
         {
-            logger.LogError("[sql] {Tool} failed: {Message} (code {Number}, severity {Severity})", tool, sql.Message, sql.Number, sql.Class);
+            logger.ToolSqlFailed(tool, sql.Message, sql.Number, sql.Class);
             if (retried)
             {
                 return ConnectionError($"{sql.Message} Retries exhausted.");
@@ -185,7 +185,7 @@ internal static class ToolErrors
             return IsUnreachable(sql) ? ConnectionError(sql.Message) : SqlErrorOrConnection(sql, names);
         }
 
-        logger.LogError(ex, "[internal] {Tool} unhandled exception: {Type}: {Message}", tool, ex.GetType().Name, ex.Message);
+        logger.ToolFailed(ex, tool, ex.GetType().Name, ex.Message);
         return Internal(ex);
     }
 

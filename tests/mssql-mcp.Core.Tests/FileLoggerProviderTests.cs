@@ -29,7 +29,7 @@ public class FileLoggerProviderTests
         var logger = provider.CreateLogger("Test");
         for (int i = 0; i < count; i++)
         {
-            logger.LogInformation("{Line}", line);
+            logger.Line(line);
         }
     }
 
@@ -71,7 +71,7 @@ public class FileLoggerProviderTests
                 using (ServiceProvider container = services.BuildServiceProvider())
                 {
                     ILogger logger = container.GetRequiredService<ILoggerFactory>().CreateLogger("Host");
-                    logger.LogInformation("host lifecycle {Restart}", restart);
+                    logger.Lifecycle(restart);
                 }
 
                 // An exclusive reopen fails while an old provider still owns the writer.
@@ -174,7 +174,7 @@ public class FileLoggerProviderTests
             string logPath = Path.Join(dir, "app.log");
             using var provider = new FileLoggerProvider(logPath, maxBytes: 50, maxRolls: 3);
             var logger = provider.CreateLogger("Test");
-            logger.LogInformation("Connection: Server=x;Password=secret;Database=master;");
+            logger.Line("Connection: Server=x;Password=secret;Database=master;");
             provider.Dispose();
 
             Assert.True(File.Exists(logPath + ".1"), "archive must exist");

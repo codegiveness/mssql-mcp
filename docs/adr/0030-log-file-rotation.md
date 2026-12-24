@@ -24,3 +24,7 @@ stderr is unaffected — rotation applies only to the file sink.
 - Users who already run external `logrotate` are not harmed: if the active file has been rotated externally, the provider opens a fresh file at the configured path on the next write (append mode).
 - No new dependencies — rotation is BCL file operations (`File.Move`, `File.Delete`).
 - Time-based rotation and compression are explicitly out of scope; they can be added later without reversing this ADR.
+
+## 2026-12-24 amendment
+
+A rename can fail, for example when another process holds a log file open on Windows. The provider then keeps logging to the active file and tries the rotation again on the next write, so the file can grow past the limit until a rename succeeds. Archives shift only up to the first free number, so repeated attempts do not delete older archives. A symbolic link in the chain is still refused with an error.

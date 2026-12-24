@@ -166,7 +166,7 @@ public sealed class DatabaseTools
     [Description("Lists all user databases on the SQL Server, marking the current one with is_current. Excludes system databases (master, tempdb, model, msdb) and mssqlsystemresource.")]
     public async Task<CallToolResult> ListDatabases(CancellationToken ct)
     {
-        _logger.LogInformation("[tool] list_databases invoked");
+        _logger.ListDatabasesInvoked();
         List<Dictionary<string, object?>> rows;
         bool isTruncated;
         try
@@ -180,7 +180,7 @@ public sealed class DatabaseTools
             return ToolErrors.FromException(ex, "list_databases", _options.QueryTimeout, _logger);
         }
 
-        _logger.LogInformation("[tool] list_databases returned {Count} databases", rows.Count);
+        _logger.ListDatabasesReturned(rows.Count);
         return ToolErrors.SuccessWithByteCap(rows, _options.MaxResultBytes, _logger, isTruncated);
     }
 
@@ -194,7 +194,7 @@ public sealed class DatabaseTools
         [Description("Database name. Defaults to the current database."), Optional, DefaultParameterValue(null)] string? database,
         CancellationToken ct)
     {
-        _logger.LogInformation("[tool] list_schemas invoked (database={Database})", database ?? "<current>");
+        _logger.ListSchemasInvoked(database ?? "<current>");
 
         if (await ToolErrors.CheckDatabaseAsync(_executor, database, "list_schemas", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
@@ -219,7 +219,7 @@ public sealed class DatabaseTools
             return ToolErrors.FromException(ex, "list_schemas", _options.QueryTimeout, _logger);
         }
 
-        _logger.LogInformation("[tool] list_schemas returned {Count} schemas", rows.Count);
+        _logger.ListSchemasReturned(rows.Count);
         return ToolErrors.SuccessWithByteCap(rows, _options.MaxResultBytes, _logger, isTruncated);
     }
 
@@ -237,8 +237,7 @@ public sealed class DatabaseTools
         [Description("Text the object name must contain. Literal, not a LIKE pattern; letter case follows the database collation. Null = all names.")] string? search = null,
         CancellationToken ct = default)
     {
-        _logger.LogInformation("[tool] list_objects invoked (database={Database}, schema={Schema}, type={Type}, limit={Limit})",
-            database ?? "<current>", schema ?? "<all>", type ?? "<all>", limit);
+        _logger.ListObjectsInvoked(database ?? "<current>", schema ?? "<all>", type ?? "<all>", limit);
 
         if (await ToolErrors.CheckDatabaseAsync(_executor, database, "list_objects", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
@@ -293,8 +292,7 @@ public sealed class DatabaseTools
             payload.Add(row);
         }
 
-        _logger.LogInformation("[tool] list_objects returned {Count} objects (truncated={Truncated})",
-            rows.Count, rows.Count == clampedLimit);
+        _logger.ListObjectsReturned(rows.Count, rows.Count == clampedLimit);
         return ToolErrors.SuccessWithByteCap(payload, _options.MaxResultBytes, _logger, isTruncated);
     }
 
@@ -313,8 +311,7 @@ public sealed class DatabaseTools
         [Description("Return one section instead: foreign_keys (tables, both directions), constraints (tables: primary key, unique, check, default), or definition (views, procedures, functions). Null = columns, parameters, indexes and triggers.")] string? section = null,
         CancellationToken ct = default)
     {
-        _logger.LogInformation("[tool] get_object_details invoked (database={Database}, schema={Schema}, name={Name}, type={Type}, section={Section})",
-            database ?? "<current>", schema, name, type ?? "<auto>", section ?? "<default>");
+        _logger.GetObjectDetailsInvoked(database ?? "<current>", schema, name, type ?? "<auto>", section ?? "<default>");
 
         string? sectionTemplate = section?.ToUpperInvariant() switch
         {
@@ -369,7 +366,7 @@ public sealed class DatabaseTools
                 }
                 string sectionSql = string.Format(CultureInfo.InvariantCulture, sectionTemplate, dbPrefix);
                 SqlQueryResult result = await _executor.ExecuteQueryAsync(sectionSql, detailParams, _options.MaxResultBytes, ct).ConfigureAwait(false);
-                _logger.LogInformation("[tool] get_object_details returned {Count} section rows", result.Rows.Count);
+                _logger.GetObjectDetailsReturnedSection(result.Rows.Count);
                 return ToolErrors.SuccessWithByteCap(result.Rows, _options.MaxResultBytes, _logger, result.IsTruncated);
             }
 
@@ -403,7 +400,7 @@ public sealed class DatabaseTools
             return ToolErrors.FromException(ex, "get_object_details", _options.QueryTimeout, _logger);
         }
 
-        _logger.LogInformation("[tool] get_object_details returned {Count} detail rows", detailRows.Count);
+        _logger.GetObjectDetailsReturnedDetails(detailRows.Count);
         return ToolErrors.SuccessWithByteCap(detailRows, _options.MaxResultBytes, _logger, isTruncated);
     }
 

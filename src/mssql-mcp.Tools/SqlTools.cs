@@ -50,7 +50,7 @@ public sealed class SqlTools
         [Description("The T-SQL query to execute")] string sql,
         CancellationToken ct)
     {
-        _logger.LogInformation("[tool] execute_sql invoked");
+        _logger.ExecuteSqlInvoked();
 
         // Restricted path: Guard returns wrapped SQL (sentinel + BEGIN TRAN / ROLLBACK per ADR-0007).
         if (_options.AccessMode != AccessMode.Unrestricted)
@@ -122,7 +122,7 @@ public sealed class SqlTools
             return await ToolErrors.FromQueryExceptionAsync(ex, "execute_sql", sql, _executor, _options.QueryTimeout, _logger, ct).ConfigureAwait(false);
         }
 
-        _logger.LogInformation("[tool] execute_sql returned {Count} rows", result.Rows.Count);
+        _logger.ExecuteSqlReturnedRows(result.Rows.Count);
         CallToolResult response = ToolErrors.SuccessWithByteCap(result.Rows, _options.MaxResultBytes, _logger, result.IsTruncated);
         if (result.FurtherResultSets > 0)
         {
@@ -170,7 +170,7 @@ public sealed class SqlTools
         }
 
         string json = JsonSerializer.Serialize(statusObjects, typeof(List<object>), McpJsonContext.Default);
-        _logger.LogInformation("[tool] execute_sql (unrestricted) returned {Count} status objects", statusObjects.Count);
+        _logger.ExecuteSqlReturnedStatus(statusObjects.Count);
         return ToolErrors.Success(json);
     }
 

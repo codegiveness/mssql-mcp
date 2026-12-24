@@ -58,7 +58,7 @@ public sealed class PlanTools
         [Description("Output format: 'summary' (default) or 'xml'."), Optional, DefaultParameterValue(null)] string? format,
         CancellationToken ct)
     {
-        _logger.LogInformation("[tool] explain_query invoked (format={Format})", format ?? "<summary>");
+        _logger.ExplainQueryInvoked(format ?? "<summary>");
 
         // ValidateStrict always runs the AST allowlist (ADR-0006) regardless of AccessMode —
         // explain_query does not bypass even in Unrestricted mode.
@@ -92,7 +92,10 @@ public sealed class PlanTools
         // format: "xml" returns raw SHOWPLAN_XML; anything else (null, "summary", unknown) → summary.
         if (rawXml)
         {
-            _logger.LogInformation("[tool] explain_query returned xml plan ({Bytes} bytes)", Encoding.UTF8.GetByteCount(planXml));
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.ExplainQueryReturnedXml(Encoding.UTF8.GetByteCount(planXml));
+            }
             return _options.MaxResultBytes > 0 && Encoding.UTF8.GetByteCount(planXml) > _options.MaxResultBytes
                 ? ToolErrors.PlanTooLarge(_options.MaxResultBytes)
                 : ToolErrors.Success(planXml);
@@ -100,7 +103,7 @@ public sealed class PlanTools
 
         QueryPlanSummary summary = BuildSummary(planXml);
         string json = JsonSerializer.Serialize(summary, McpJsonContext.Default.QueryPlanSummary);
-        _logger.LogInformation("[tool] explain_query returned summary");
+        _logger.ExplainQueryReturnedSummary();
         return ToolErrors.Success(json);
     }
 

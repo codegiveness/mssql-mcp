@@ -79,15 +79,14 @@ public sealed class FileLoggerProvider : ILoggerProvider
     internal void Write(LogLevel logLevel, string categoryName, string message, Exception? exception)
     {
         string obfuscated = PasswordObfuscator.Obfuscate(message);
-        var sb = new StringBuilder(64 + obfuscated.Length + (exception?.Message.Length ?? 0));
+        var sb = new StringBuilder(64 + obfuscated.Length);
         sb.Append(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture));
         sb.Append(" [").Append(logLevel).Append("] ");
         sb.Append(categoryName).Append(": ");
         sb.Append(obfuscated);
         if (exception is not null)
         {
-            sb.Append(" | ").Append(exception.GetType().Name).Append(": ")
-              .Append(PasswordObfuscator.Obfuscate(exception.Message));
+            sb.Append(" | ").Append(PasswordObfuscator.Obfuscate(exception.ToString()));
         }
         sb.AppendLine();
 
@@ -107,9 +106,8 @@ public sealed class FileLoggerProvider : ILoggerProvider
         }
     }
 
-    // Sequential rename: close the active writer, delete .{maxRolls} if it exists,
-    // rename .{n-1} → .{n} for n from maxRolls down to 1, rename <path> → <path>.1,
-    // then open a fresh writer at <path>. Runs under _gate — the caller already holds it.
+    // Sequential rename: close the active writer, make <path>.1 free, rename <path> → <path>.1,
+    // then open a writer at <path>. Runs under _gate — the caller already holds it.
     private void Rotate()
     {
         // Validate the whole chain before any rename/delete, including dangling archive
@@ -123,25 +121,34 @@ public sealed class FileLoggerProvider : ILoggerProvider
         _writer.Flush();
         _writer.Dispose();
 
-        string oldest = $"{_path}.{_maxRolls}";
-        if (File.Exists(oldest))
+        try
         {
-            File.Delete(oldest);
+            ShiftArchives();
+            File.Move(_path, $"{_path}.1", overwrite: true);
         }
-
-        for (int n = _maxRolls; n > 1; n--)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            string from = $"{_path}.{n - 1}";
-            string to = $"{_path}.{n}";
-            if (File.Exists(from))
-            {
-                File.Move(from, to, overwrite: true);
-            }
+            // Another process can hold a log file open. Keep logging to the active file; the next
+            // write tries the rotation again.
         }
-
-        File.Move(_path, $"{_path}.1", overwrite: true);
 
         _writer = CreateWriter(_path);
+    }
+
+    // Shifts only up to the first free slot. A repeated rotation after a failed one then finds
+    // the slot it already made free, and does not delete one more archive on every write.
+    private void ShiftArchives()
+    {
+        int free = 1;
+        while (free < _maxRolls && File.Exists($"{_path}.{free}"))
+        {
+            free++;
+        }
+
+        for (int n = free; n > 1; n--)
+        {
+            File.Move($"{_path}.{n - 1}", $"{_path}.{n}", overwrite: true);
+        }
     }
 
     /// <summary>

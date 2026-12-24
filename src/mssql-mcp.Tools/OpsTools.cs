@@ -178,8 +178,7 @@ public sealed class OpsTools
         [Description("SQL query to analyze for missing indexes. Null = workload-wide analysis."), Optional, DefaultParameterValue(null)] string? query,
         CancellationToken ct)
     {
-        _logger.LogInformation("[tool] analyze_indexes invoked (database={Database}, query={Query})",
-            database ?? "<current>", query is null ? "<workload>" : "<per-query>");
+        _logger.AnalyzeIndexesInvoked(database ?? "<current>", query is null ? "<workload>" : "<per-query>");
 
         if (await ToolErrors.CheckDatabaseAsync(_executor, database, "analyze_indexes", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
@@ -225,7 +224,7 @@ public sealed class OpsTools
             rows = rows.GetRange(0, IndexResultLimit);
         }
 
-        _logger.LogInformation("[tool] analyze_indexes returned {Count} missing indexes", rows.Count);
+        _logger.AnalyzeIndexesReturned(rows.Count);
         return ToolErrors.SuccessWithByteCap(rows, _options.MaxResultBytes, _logger, isTruncated);
     }
 
@@ -241,8 +240,7 @@ public sealed class OpsTools
         [Description("Maximum queries to return (default 10, max 100).")] int? limit = null,
         CancellationToken ct = default)
     {
-        _logger.LogInformation("[tool] get_top_queries invoked (database={Database}, order_by={OrderBy}, limit={Limit})",
-            database ?? "<current>", order_by ?? "<avg_cpu>", limit);
+        _logger.GetTopQueriesInvoked(database ?? "<current>", order_by ?? "<avg_cpu>", limit);
 
         // Server-scoped DMVs: filter by dbid via DB_ID(), not by DB prefix.
         // Still validate the database name for safety (confirm it exists and is online).
@@ -285,7 +283,7 @@ public sealed class OpsTools
             }
         }
 
-        _logger.LogInformation("[tool] get_top_queries returned {Count} queries", rows.Count);
+        _logger.GetTopQueriesReturned(rows.Count);
         return ToolErrors.SuccessWithByteCap(rows, _options.MaxResultBytes, _logger, isTruncated);
     }
 
@@ -300,7 +298,7 @@ public sealed class OpsTools
         [Description("Database name. Defaults to current."), Optional, DefaultParameterValue(null)] string? database,
         CancellationToken ct)
     {
-        _logger.LogInformation("[tool] analyze_db_health invoked (database={Database})", database ?? "<current>");
+        _logger.AnalyzeDbHealthInvoked(database ?? "<current>");
 
         if (await ToolErrors.CheckDatabaseAsync(_executor, database, "analyze_db_health", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
@@ -368,7 +366,7 @@ public sealed class OpsTools
             return ToolErrors.FromException(ex, "analyze_db_health", _options.QueryTimeout, _logger);
         }
 
-        _logger.LogInformation("[tool] analyze_db_health returned {Count} checks", summaries.Count);
+        _logger.AnalyzeDbHealthReturned(summaries.Count);
         return ToolErrors.SuccessWithByteCap(summaries, _options.MaxResultBytes, _logger, isTruncated);
     }
 

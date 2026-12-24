@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using mssql_mcp.Core.Logging;
 
 namespace mssql_mcp.Core.Tests;
@@ -131,7 +130,7 @@ public class PocLeakTests3
         {
             using var provider = new FileLoggerProvider(absPath, maxBytes: 0, maxRolls: 0);
             var logger = provider.CreateLogger("Test");
-            logger.LogInformation("abs-path-log-line");
+            logger.Line("abs-path-log-line");
             provider.Dispose();
 
             Assert.True(File.Exists(absPath));

@@ -10,8 +10,10 @@ namespace mssql_mcp.Core.Logging;
 public static partial class PasswordObfuscator
 {
     // Match connection-string secrets: Password/PWD, AccessToken, or Token (case-insensitive)
-    // followed by one of three value forms. Each branch must consume the FULL value,
-    // including any trailing non-`;` chars, so no tail of the value leaks verbatim.
+    // followed by one of these value forms, with optional spaces around `=`. Each branch must
+    // consume the FULL value, including any trailing non-`;` chars, so no tail of the value
+    // leaks verbatim. Single quotes work like double quotes. A JSON property ("password":"...")
+    // ends at its closing quote.
     //   1. Quoted:   Password="..."[^;]*  — quoted value (may contain "" escapes and ;)
     //                 followed by any trailing non-`;` chars before the delimiter
     //   2. Braced:   Password={...}[^;]*  — braced value (may contain ;) followed by
@@ -22,7 +24,7 @@ public static partial class PasswordObfuscator
     // segment instead of stopping at `"x"` and leaking `y"`. AccessToken and Token carry
     // Azure AD credentials and must be obfuscated too.
     [GeneratedRegex(
-        @"(?:Password|PWD|AccessToken|Token)=(""(?:[^""]|"""")*""[^;]*|\{[^}]*\}[^;]*|[^;]*);?",
+        @"(?:Password|PWD|AccessToken|Token)(?:\s*=\s*(?:""(?:[^""]|"""")*""[^;]*|'(?:[^']|'')*'[^;]*|\{[^}]*\}[^;]*|[^;]*);?|""\s*:\s*""(?:[^""\\]|\\.)*""?)",
         RegexOptions.IgnoreCase,
         matchTimeoutMilliseconds: 200)]
     private static partial Regex PasswordPattern { get; }
