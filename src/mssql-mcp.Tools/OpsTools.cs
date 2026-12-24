@@ -514,10 +514,9 @@ public sealed class OpsTools
             {
                 double d => d,
                 float f => f,
-                decimal dec => (double)dec,
                 int i => i,
                 long l => l,
-                _ => double.TryParse(v.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : 0.0,
+                _ => double.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : 0.0,
             };
         }
         return 0.0;

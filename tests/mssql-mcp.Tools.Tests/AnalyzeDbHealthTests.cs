@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -134,6 +135,33 @@ public class AnalyzeDbHealthTests
             .First(r => r.GetProperty("check").GetString() == "database_size");
         Assert.Equal(4096, sizeObj.GetProperty("size_mb").GetInt64());
         Assert.Equal(128, sizeObj.GetProperty("log_mb").GetInt64());
+    }
+
+    [Fact]
+    public async Task AnalyzeDbHealth_DecimalFragmentation_IsReadIndependentlyOfCulture()
+    {
+        List<List<Dictionary<string, object?>>> canned = CannedAllChecks();
+        canned[2][0]["max_fragmentation"] = 87.5m;
+        ISqlExecutor executor = Substitute.For<ISqlExecutor>();
+        executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(canned[0], false), new SqlQueryResult(canned[1], false), new SqlQueryResult(canned[2], false), new SqlQueryResult(canned[3], false), new SqlQueryResult(canned[4], false));
+
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        CallToolResult result;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            Assert.Equal("87,5", 87.5m.ToString(CultureInfo.CurrentCulture));
+            result = await CreateTools(executor).AnalyzeDbHealth(database: null, CancellationToken.None);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+
+        using JsonDocument doc = JsonDocument.Parse(GetJson(result));
+        JsonElement fragmentation = doc.RootElement.EnumerateArray()
+            .First(r => r.GetProperty("check").GetString() == "index_fragmentation");
+        Assert.Equal(87.5, fragmentation.GetProperty("max_fragmentation").GetDouble());
     }
 
     [Fact]
