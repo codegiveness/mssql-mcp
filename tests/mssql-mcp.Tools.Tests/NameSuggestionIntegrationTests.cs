@@ -3,11 +3,11 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>Wrong-name errors against a real SQL Server: the added names, and the cases that must add nothing.</summary>
 [Trait("Category", "Integration")]
@@ -21,8 +21,8 @@ public class NameSuggestionIntegrationTests
     private string Owner => $"hint_{_id}_owner";
     private string Procedure => $"hint_{_id}_proc";
 
-    [Fact(Skip = SkipReason, SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task WrongNames_ReturnRealNames()
+    [Fact(Skip = SkipReason, SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task WrongNamesReturnRealNames()
     {
         await WithTables(async (database, ct) =>
         {
@@ -65,8 +65,8 @@ public class NameSuggestionIntegrationTests
         });
     }
 
-    [Fact(Skip = SkipReason, SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task UncertainOrForeignErrors_AddNothing()
+    [Fact(Skip = SkipReason, SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task UncertainOrForeignErrorsAddNothing()
     {
         await WithTables(async (_, ct) =>
         {
@@ -88,8 +88,8 @@ public class NameSuggestionIntegrationTests
         });
     }
 
-    [Fact(Skip = SkipReason, SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task CanceledLookup_ReturnsNull()
+    [Fact(Skip = SkipReason, SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task CanceledLookupReturnsNull()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         await using SqlConnection connection = new(ConnectionString);

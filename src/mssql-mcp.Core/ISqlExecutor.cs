@@ -1,6 +1,6 @@
 using Microsoft.Data.SqlClient;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Abstraction over SQL execution, returning type-coerced rows per ADR-0009.

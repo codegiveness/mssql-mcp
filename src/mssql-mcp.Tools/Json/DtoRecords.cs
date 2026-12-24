@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
-using mssql_mcp.Core;
+using MssqlMcp.Core;
 
-namespace mssql_mcp.Tools.Json;
+namespace MssqlMcp.Tools.Json;
 
 /// <summary>
 /// DTO records for every anonymous-type payload in the serialization/error layer.

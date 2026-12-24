@@ -26,7 +26,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore mssql-mcp.slnx --locked-mode
       - run: dotnet build mssql-mcp.slnx --no-restore
-      - run: dotnet format mssql-mcp.slnx --verify-no-changes --no-restore
+      - run: dotnet format mssql-mcp.slnx --verify-no-changes --severity info --no-restore
       - run: dotnet test --solution mssql-mcp.slnx --no-build -- --filter-not-trait Category=Integration
       - name: Lint README JSON snippets
         run: dotnet run --project tools/MssqlMcp.RepoTool --no-restore -- lint-readme-snippets

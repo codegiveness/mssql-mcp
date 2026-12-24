@@ -8,12 +8,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
-using mssql_mcp.Tools.Json;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
+using MssqlMcp.Tools.Json;
 
-namespace mssql_mcp.Tools;
+namespace MssqlMcp.Tools;
 
 /// <summary>
 /// Execution-plan tools (the <c>explain_query</c> surface). Uses <c>SET SHOWPLAN_XML ON</c>

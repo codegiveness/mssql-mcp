@@ -1,6 +1,6 @@
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for <see cref="PasswordObfuscator"/> — verifies the regex covers every form of
@@ -10,19 +10,19 @@ namespace mssql_mcp.Core.Tests;
 public class PasswordObfuscationTests
 {
     [Fact]
-    public void Obfuscate_SimplePassword()
+    public void ObfuscateSimplePassword()
     {
         Assert.Equal("Password=***;", PasswordObfuscator.Obfuscate("Password=secret123;"));
     }
 
     [Fact]
-    public void Obfuscate_EmptyPassword()
+    public void ObfuscateEmptyPassword()
     {
         Assert.Equal("Password=***;", PasswordObfuscator.Obfuscate("Password=;"));
     }
 
     [Fact]
-    public void Obfuscate_SpecialChars()
+    public void ObfuscateSpecialChars()
     {
         // Passwords containing non-semicolon special characters (@, !, digits, $) are
         // treated as part of the value and fully replaced.
@@ -30,7 +30,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_MidString()
+    public void ObfuscateMidString()
     {
         // Connection string fragment with the password in the middle.
         Assert.Equal(
@@ -39,7 +39,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_NoPassword()
+    public void ObfuscateNoPassword()
     {
         // Connection strings without a password are returned unchanged.
         Assert.Equal(
@@ -48,7 +48,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_MultiplePasswords()
+    public void ObfuscateMultiplePasswords()
     {
         // Two occurrences in one message — both replaced.
         string input = "Old=Password=abc123; New=Password=xyz789;";
@@ -57,7 +57,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_CaseInsensitive()
+    public void ObfuscateCaseInsensitive()
     {
         // Connection string keys are case-insensitive in SqlClient — the regex must match any
         // case variation of "Password=". Replacement normalizes to canonical "Password=***;".
@@ -67,7 +67,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_QuotedPasswordWithSemicolon()
+    public void ObfuscateQuotedPasswordWithSemicolon()
     {
         // SQL Server allows Password="my;pass"; where the value contains a semicolon.
         // The regex must consume the entire quoted value, not stop at the first ;.
@@ -77,7 +77,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_BracedPasswordWithSemicolon()
+    public void ObfuscateBracedPasswordWithSemicolon()
     {
         // SQL Server allows Password={my;pass}; where the value contains a semicolon.
         string input = "Server=localhost;Password={my;pass};Database=master;";
@@ -86,7 +86,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_NoTrailingSemicolon()
+    public void ObfuscateNoTrailingSemicolon()
     {
         // Truncated log lines may end without a semicolon. ADR-0005 requires obfuscation
         // in ALL log output, including unterminated fragments.
@@ -94,7 +94,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_PwdAlias_Obfuscated()
+    public void ObfuscatePwdAliasObfuscated()
     {
         // Microsoft.Data.SqlClient accepts both Password= and PWD= as the password key.
         // Both must be obfuscated to prevent cleartext leakage.
@@ -103,7 +103,7 @@ public class PasswordObfuscationTests
     }
 
     [Fact]
-    public void Obfuscate_EmptyMessage_ReturnsEmpty()
+    public void ObfuscateEmptyMessageReturnsEmpty()
     {
         Assert.Equal(string.Empty, PasswordObfuscator.Obfuscate(string.Empty));
     }

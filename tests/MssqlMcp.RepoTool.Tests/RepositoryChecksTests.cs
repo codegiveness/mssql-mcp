@@ -349,8 +349,8 @@ public sealed class RepositoryChecksTests
         var (report, npm) = CoverageFixture();
         var core = report["coverage"]!["assemblies"]![0]!["classesinassembly"]!.AsArray();
         foreach (var separator in new[] { "+", "/", "." })
-            core.Add(Metric("mssql_mcp.Core.Guard.SqlGuard" + separator + "Nested", 2, 4, 1, 2));
-        core.Add(Metric("mssql_mcp.Core.Guard.SqlGuardian", 100, 100, 100, 100));
+            core.Add(Metric("MssqlMcp.Core.Guard.SqlGuard" + separator + "Nested", 2, 4, 1, 2));
+        core.Add(Metric("MssqlMcp.Core.Guard.SqlGuardian", 100, 100, 100, 100));
         var result = RepositoryChecks.SummarizeCoverage(report, npm);
         Assert.Contains("| `src/mssql-mcp.Core/Guard/SqlGuard.cs` | 50.0% (8/16) | 50.0% (4/8) |", result, StringComparison.Ordinal);
         Assert.Contains("| `npm/bin/mssql-mcp.js` (download/cache/archive boundaries) | 75.0% (3/4) | 50.0% (1/2) |", result, StringComparison.Ordinal);
@@ -380,7 +380,7 @@ public sealed class RepositoryChecksTests
             case "missing-core": assemblies.RemoveAt(0); break;
             case "missing-tools": assemblies.RemoveAt(1); break;
             case "missing-critical": classes.RemoveAt(0); break;
-            case "zero-critical": classes[0] = Metric("mssql_mcp.Core.Guard.SqlGuard", 0, 0, 0, 0); break;
+            case "zero-critical": classes[0] = Metric("MssqlMcp.Core.Guard.SqlGuard", 0, 0, 0, 0); break;
             case "zero-overall": report["summary"] = Metric("summary", 0, 0, 0, 0); break;
             case "missing-npm": npm.Clear(); break;
             case "zero-npm": npm.First().Value!["branches"]!["covered"] = 0; npm.First().Value!["branches"]!["total"] = 0; break;
@@ -424,10 +424,10 @@ public sealed class RepositoryChecksTests
                 {
                     new JsonObject { ["name"] = "mssql-mcp.Core", ["classesinassembly"] = new JsonArray
                     {
-                        Metric("mssql_mcp.Core.Guard.SqlGuard"), Metric("mssql_mcp.Core.Logging.PasswordObfuscator"),
-                        Metric("mssql_mcp.Core.ResultByteBudget"), Metric("mssql_mcp.Core.SqlExecutor+AsyncStateMachine")
+                        Metric("MssqlMcp.Core.Guard.SqlGuard"), Metric("MssqlMcp.Core.Logging.PasswordObfuscator"),
+                        Metric("MssqlMcp.Core.ResultByteBudget"), Metric("MssqlMcp.Core.SqlExecutor+AsyncStateMachine")
                     } },
-                    new JsonObject { ["name"] = "mssql-mcp.Tools", ["classesinassembly"] = new JsonArray { Metric("mssql_mcp.Tools.ToolErrors") } }
+                    new JsonObject { ["name"] = "mssql-mcp.Tools", ["classesinassembly"] = new JsonArray { Metric("MssqlMcp.Tools.ToolErrors") } }
                 }
             }
         },
@@ -504,9 +504,11 @@ public sealed class RepositoryChecksTests
                     break;
             }
         }
+        private static readonly string[] StampFiles = ["src/mssql-mcp/mssql-mcp.csproj", "npm/package.json", "server.json"];
+
         internal string[] StampBytes() =>
         [
-            .. new[] { "src/mssql-mcp/mssql-mcp.csproj", "npm/package.json", "server.json" }
+            .. StampFiles
                 .Concat(Platforms.Select(platform => $"npm/platforms/{platform}/package.json"))
                 .Select(file => File.ReadAllText(PathOf(file))),
         ];

@@ -1,9 +1,9 @@
 using System.Collections;
 using System.Reflection;
 using Microsoft.Data.SqlClient;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core.Configuration;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for the --validate CLI flag (ticket 10): option parsing and ConnectionValidator
@@ -13,7 +13,7 @@ public class ValidateFlagTests
 {
     private static IDictionary EmptyEnv => new Hashtable();
 
-    private static IDictionary Env(params (string key, string value)[] pairs)
+    private static Hashtable Env(params (string key, string value)[] pairs)
     {
         var dict = new Hashtable(StringComparer.OrdinalIgnoreCase);
         foreach ((string key, string value) in pairs)
@@ -26,7 +26,7 @@ public class ValidateFlagTests
     // --- --validate flag parsing ---
 
     [Fact]
-    public void Validate_Flag_Parsed_True()
+    public void ValidateFlagParsedTrue()
     {
         var options = MssqlMcpOptions.Parse(
             ["--connection-string", "Server=x;", "--validate"],
@@ -35,7 +35,7 @@ public class ValidateFlagTests
     }
 
     [Fact]
-    public void Validate_Flag_NotPresent_DefaultFalse()
+    public void ValidateFlagNotPresentDefaultFalse()
     {
         var options = MssqlMcpOptions.Parse(
             ["--connection-string", "Server=x;"],
@@ -44,7 +44,7 @@ public class ValidateFlagTests
     }
 
     [Fact]
-    public void Validate_Flag_EqualsTrue_Form_Parsed_True()
+    public void ValidateFlagEqualsTrueFormParsedTrue()
     {
         var options = MssqlMcpOptions.Parse(
             ["--connection-string", "Server=x;", "--validate=true"],
@@ -53,7 +53,7 @@ public class ValidateFlagTests
     }
 
     [Fact]
-    public void Validate_Flag_EqualsFalse_Form_Parsed_False()
+    public void ValidateFlagEqualsFalseFormParsedFalse()
     {
         var options = MssqlMcpOptions.Parse(
             ["--connection-string", "Server=x;", "--validate=false"],
@@ -62,7 +62,7 @@ public class ValidateFlagTests
     }
 
     [Fact]
-    public void Validate_Flag_DoesNotRequireConnectionStringValue_NextToken()
+    public void ValidateFlagDoesNotRequireConnectionStringValueNextToken()
     {
         // --validate is a boolean switch, not "--flag value". The token after --validate
         // (here --connection-string) must not be consumed as the flag's value.
@@ -77,7 +77,7 @@ public class ValidateFlagTests
     // Validate is CLI-only by design — there is no MSSQL_VALIDATE env var.
 
     [Fact]
-    public void Validate_Flag_NoEnvVar_Twin()
+    public void ValidateFlagNoEnvVarTwin()
     {
         // Even if someone sets MSSQL_VALIDATE, it must be ignored — validate is one-shot CLI only.
         var env = Env(("MSSQL_VALIDATE", "true"));
@@ -90,7 +90,7 @@ public class ValidateFlagTests
     // --- ConnectionValidator: invalid connection string ---
 
     [Fact]
-    public async Task ValidateAsync_InvalidConnectionString_ReturnsFalseWithObfuscatedMessage()
+    public async Task ValidateAsyncInvalidConnectionStringReturnsFalseWithObfuscatedMessage()
     {
         // An unsupported keyword produces ArgumentException at parse time (before any network
         // call). The failure is classified by exception type → [argument]. Password obfuscation
@@ -113,7 +113,7 @@ public class ValidateFlagTests
     }
 
     [Fact]
-    public async Task ValidateAsync_BadHost_ReturnsFalseWithConnectionTag()
+    public async Task ValidateAsyncBadHostReturnsFalseWithConnectionTag()
     {
         // Bad host never resolves — fails at OpenAsync with a SqlException whose Number is a
         // network-class code (e.g. 11001 = WSAHOST_NOT_FOUND). Classified as [connection].
@@ -134,14 +134,14 @@ public class ValidateFlagTests
     }
 
     [Fact]
-    public async Task ValidateAsync_NullOptions_Throws()
+    public async Task ValidateAsyncNullOptionsThrows()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() =>
             ConnectionValidator.ValidateAsync(null!, CancellationToken.None));
     }
 
     [Fact]
-    public async Task ValidateAsync_CancelledToken_ReturnsFalseWithMessage()
+    public async Task ValidateAsyncCancelledTokenReturnsFalseWithMessage()
     {
         // A cancelled token surfaces as TaskCanceledException (subclass of
         // OperationCanceledException) → classified as [timeout].
@@ -168,21 +168,21 @@ public class ValidateFlagTests
     // same pattern used in mssql-mcp.Tools.Tests/ExecuteSqlTests.cs.
 
     [Fact]
-    public void ClassifyFailure_SqlException_Number18456_ReturnsAuth()
+    public void ClassifyFailureSqlExceptionNumber18456ReturnsAuth()
     {
         SqlException ex = SqlExceptionFactory.Create(number: 18456, message: "Login failed for user 'sa'.");
         Assert.Equal("auth", ConnectionValidator.ClassifyFailure(ex));
     }
 
     [Fact]
-    public void ClassifyFailure_SqlException_NumberNeg2_ReturnsTimeout()
+    public void ClassifyFailureSqlExceptionNumberNeg2ReturnsTimeout()
     {
         SqlException ex = SqlExceptionFactory.Create(number: -2, message: "Execution Timeout Expired.");
         Assert.Equal("timeout", ConnectionValidator.ClassifyFailure(ex));
     }
 
     [Fact]
-    public void ClassifyFailure_SqlException_NumberNeg2076_ReturnsCertificate()
+    public void ClassifyFailureSqlExceptionNumberNeg2076ReturnsCertificate()
     {
         SqlException ex = SqlExceptionFactory.Create(number: -2076, message: "The certificate chain was issued by an authority that is not trusted.");
         Assert.Equal("certificate", ConnectionValidator.ClassifyFailure(ex));
@@ -193,14 +193,14 @@ public class ValidateFlagTests
     [InlineData(64)]
     [InlineData(233)]
     [InlineData(10060)]
-    public void ClassifyFailure_SqlException_ConnectionNumbers_ReturnsConnection(int number)
+    public void ClassifyFailureSqlExceptionConnectionNumbersReturnsConnection(int number)
     {
         SqlException ex = SqlExceptionFactory.Create(number: number, message: "A network-related error occurred.");
         Assert.Equal("connection", ConnectionValidator.ClassifyFailure(ex));
     }
 
     [Fact]
-    public void ClassifyFailure_SqlException_UnrecognizedNumber_ReturnsConnection()
+    public void ClassifyFailureSqlExceptionUnrecognizedNumberReturnsConnection()
     {
         // A SqlException during pre-flight validation that doesn't match a known auth/timeout/
         // certificate number is treated as connection-class — the validator's job is to confirm
@@ -210,26 +210,26 @@ public class ValidateFlagTests
     }
 
     [Fact]
-    public void ClassifyFailure_OperationCanceledException_ReturnsTimeout()
+    public void ClassifyFailureOperationCanceledExceptionReturnsTimeout()
     {
         Assert.Equal("timeout", ConnectionValidator.ClassifyFailure(new TaskCanceledException()));
         Assert.Equal("timeout", ConnectionValidator.ClassifyFailure(new OperationCanceledException()));
     }
 
     [Fact]
-    public void ClassifyFailure_TimeoutException_ReturnsTimeout()
+    public void ClassifyFailureTimeoutExceptionReturnsTimeout()
     {
         Assert.Equal("timeout", ConnectionValidator.ClassifyFailure(new TimeoutException()));
     }
 
     [Fact]
-    public void ClassifyFailure_ArgumentException_ReturnsArgument()
+    public void ClassifyFailureArgumentExceptionReturnsArgument()
     {
         Assert.Equal("argument", ConnectionValidator.ClassifyFailure(new ArgumentException("Keyword not supported.")));
     }
 
     [Fact]
-    public void ClassifyFailure_OtherException_ReturnsTypeNameLowercasedWithoutExceptionSuffix()
+    public void ClassifyFailureOtherExceptionReturnsTypeNameLowercasedWithoutExceptionSuffix()
     {
         Assert.Equal("io", ConnectionValidator.ClassifyFailure(new IOException("disk full")));
     }
@@ -237,7 +237,7 @@ public class ValidateFlagTests
     // --- Connection string env-precedence applies even when --validate is set ---
 
     [Fact]
-    public void Validate_With_EnvConnectionString_WinsOverCliFlag()
+    public void ValidateWithEnvConnectionStringWinsOverCliFlag()
     {
         // ADR-0015: env-secret-over-flag for MSSQL_CONNECTION_STRING.
         var env = Env(("MSSQL_CONNECTION_STRING", "Server=env;"));

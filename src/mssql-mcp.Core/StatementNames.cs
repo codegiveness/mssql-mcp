@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>A table or view as the statement names it.</summary>
 internal sealed record TableName(string? Database, string? Schema, string Name)
@@ -41,7 +41,7 @@ internal sealed class StatementNames : TSqlFragmentVisitor
     public static IReadOnlyList<ColumnUse> FindColumns(string sql, Func<string, bool> isWrong) =>
         SqlNestingLimit.RunWithParserStack(() => CollectColumns(sql, isWrong));
 
-    private static IReadOnlyList<ColumnUse> CollectColumns(string sql, Func<string, bool> isWrong)
+    private static List<ColumnUse> CollectColumns(string sql, Func<string, bool> isWrong)
     {
         if (Parse(sql) is not { } parsed)
         {

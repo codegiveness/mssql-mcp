@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Unit tests for the Restricted-mode Guard AST validation per ADR-0006.
@@ -43,7 +43,7 @@ public class GuardTests
     // ---------- Accept cases ----------
 
     [Fact]
-    public void Accept_SimpleSelect()
+    public void AcceptSimpleSelect()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT 1");
@@ -52,7 +52,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Accept_WithCte_Select()
+    public void AcceptWithCteSelect()
     {
         var guard = CreateGuard();
         var result = guard.Validate("WITH cte AS (SELECT 1) SELECT * FROM cte");
@@ -60,7 +60,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Accept_SimpleSelectWithWhere()
+    public void AcceptSimpleSelectWithWhere()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM Users WHERE name = 'test'");
@@ -68,7 +68,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Accept_SystemCatalogView()
+    public void AcceptSystemCatalogView()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM sys.databases");
@@ -78,7 +78,7 @@ public class GuardTests
     // ---------- Reject: Layer 1 statement-type ----------
 
     [Fact]
-    public void Reject_MultiStatementInOneBatch()
+    public void RejectMultiStatementInOneBatch()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT 1; DROP TABLE x");
@@ -89,7 +89,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_GoSeparatedBatches_SingleLine()
+    public void RejectGoSeparatedBatchesSingleLine()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT 1 GO DROP TABLE x");
@@ -97,7 +97,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_GoSeparatedBatches_MultiLine()
+    public void RejectGoSeparatedBatchesMultiLine()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT 1\nGO\nDROP TABLE x");
@@ -105,7 +105,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_NestedInBeginEnd()
+    public void RejectNestedInBeginEnd()
     {
         var guard = CreateGuard();
         var result = guard.Validate("BEGIN DROP TABLE x END");
@@ -113,7 +113,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_NestedInIf()
+    public void RejectNestedInIf()
     {
         var guard = CreateGuard();
         var result = guard.Validate("IF (1=1) DROP TABLE x");
@@ -121,7 +121,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_NestedInWhile()
+    public void RejectNestedInWhile()
     {
         var guard = CreateGuard();
         var result = guard.Validate("WHILE (1=1) DROP TABLE x");
@@ -129,7 +129,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_CteWithDelete()
+    public void RejectCteWithDelete()
     {
         var guard = CreateGuard();
         var result = guard.Validate("WITH cte AS (SELECT 1) DELETE FROM cte");
@@ -141,7 +141,7 @@ public class GuardTests
     // ---------- Reject: Layer 2 intra-SELECT ----------
 
     [Fact]
-    public void Reject_SelectInto()
+    public void RejectSelectInto()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * INTO #temp FROM Users");
@@ -152,7 +152,7 @@ public class GuardTests
     [InlineData("SELECT NEXT VALUE FOR dbo.ReviewSequence")]
     [InlineData("SELECT NEXT VALUE FOR dbo.ReviewSequence FROM (VALUES (1), (2)) AS v(Id)")]
     [InlineData("SELECT NEXT VALUE FOR dbo.ReviewSequence OVER (ORDER BY v.Id) FROM (VALUES (1), (2)) AS v(Id)")]
-    public void SequenceAllocation_IsRejectedByRestrictedAndStrictValidation_ButAllowedUnrestricted(string sql)
+    public void SequenceAllocationIsRejectedByRestrictedAndStrictValidationButAllowedUnrestricted(string sql)
     {
         var restricted = CreateGuard();
         var restrictedResult = restricted.Validate(sql);
@@ -174,7 +174,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Accept_SequenceLikeText_IsNotSequenceAllocation()
+    public void AcceptSequenceLikeTextIsNotSequenceAllocation()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT 'NEXT VALUE FOR dbo.ReviewSequence' AS Description");
@@ -184,7 +184,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_OpenRowset()
+    public void RejectOpenRowset()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM OPENROWSET('SQLNCLI', 'Server=local;Trusted_Connection=true;', 'SELECT 1')");
@@ -192,7 +192,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_OpenRowsetBulk()
+    public void RejectOpenRowsetBulk()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM OPENROWSET(BULK 'C:\\file.txt', SINGLE_CLOB) AS x");
@@ -200,7 +200,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_OpenRowsetCosmos()
+    public void RejectOpenRowsetCosmos()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM OPENROWSET('cosmosdb', 'account=...;database=...', 'SELECT * FROM c')");
@@ -208,7 +208,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_OpenQuery()
+    public void RejectOpenQuery()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM OPENQUERY(link, 'SELECT 1')");
@@ -216,7 +216,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_OpenXml()
+    public void RejectOpenXml()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM OPENXML(@id, '/root', 1)");
@@ -224,7 +224,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_OpenDataSource()
+    public void RejectOpenDataSource()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM OPENDATASOURCE('SQLNCLI', 'Data Source=local;Integrated Security=SSPI;').Northwind.dbo.Employees");
@@ -232,7 +232,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_ExecuteAs()
+    public void RejectExecuteAs()
     {
         var guard = CreateGuard();
         var result = guard.Validate("EXECUTE AS USER = 'sa'");
@@ -240,7 +240,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_FourPartName()
+    public void RejectFourPartName()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT * FROM [server].[db].[dbo].[table]");
@@ -248,7 +248,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_BulkInsert()
+    public void RejectBulkInsert()
     {
         var guard = CreateGuard();
         var result = guard.Validate("BULK INSERT target FROM 'file.csv'");
@@ -258,7 +258,7 @@ public class GuardTests
     // ---------- Reject: edge cases ----------
 
     [Fact]
-    public void Reject_CommentOnly_EmptyBatch()
+    public void RejectCommentOnlyEmptyBatch()
     {
         var guard = CreateGuard();
         // A comment-only input produces 0 batches per ScriptDom — no statement exists.
@@ -267,7 +267,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_EmptyString_EmptyBatch()
+    public void RejectEmptyStringEmptyBatch()
     {
         var guard = CreateGuard();
         var result = guard.Validate("");
@@ -275,7 +275,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_ParseError_ReportsLineAndColumn()
+    public void RejectParseErrorReportsLineAndColumn()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT !!!");
@@ -288,7 +288,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Accept_NestingAtLimit()
+    public void AcceptNestingAtLimit()
     {
         var guard = CreateGuard();
         string sql = "SELECT " + new string('(', SqlNestingLimit.MaxParenthesisDepth) + "1"
@@ -297,7 +297,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_NestingBeyondLimit()
+    public void RejectNestingBeyondLimit()
     {
         var guard = CreateGuard();
         int depth = SqlNestingLimit.MaxParenthesisDepth + 1;
@@ -312,7 +312,7 @@ public class GuardTests
     /// table-source position made ScriptDom backtrack for tens of seconds on a 150-byte input.
     /// </summary>
     [Fact]
-    public void Reject_PathologicalNesting_Quickly()
+    public void RejectPathologicalNestingQuickly()
     {
         var guard = CreateGuard();
         string sql = "SELECT x " + string.Concat(Enumerable.Repeat("FROM " + new string('(', 12) + "SELECT x ", 6));
@@ -328,7 +328,7 @@ public class GuardTests
     /// at every statement boundary (about 0.9 s each); the work budget refuses the repetition.
     /// </summary>
     [Fact]
-    public void Reject_RepeatedDeepStatements_Quickly()
+    public void RejectRepeatedDeepStatementsQuickly()
     {
         var guard = CreateGuard();
         string statement = "SELECT x " + string.Concat(Enumerable.Repeat("FROM ((SELECT x ", 16)) + new string(')', 32) + ";\n";
@@ -342,7 +342,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Accept_ManyShallowParentheses()
+    public void AcceptManyShallowParentheses()
     {
         var guard = CreateGuard();
         string rows = string.Join(",", Enumerable.Range(1, 2000).Select(i => $"({i})"));
@@ -350,7 +350,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Accept_ManyDeepButBalancedExpressions()
+    public void AcceptManyDeepButBalancedExpressions()
     {
         var guard = CreateGuard();
         string column = string.Concat(Enumerable.Repeat("REPLACE(", 20)) + "name"
@@ -360,7 +360,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Ignore_ParenthesesInsideLiteralsAndComments()
+    public void IgnoreParenthesesInsideLiteralsAndComments()
     {
         string parens = new('(', SqlNestingLimit.MaxParenthesisDepth * 2);
         Assert.Equal((1, 0d), SqlNestingLimit.Measure($"SELECT '{parens}' /* {parens} */ AS [{parens}], (1)"));
@@ -369,7 +369,7 @@ public class GuardTests
     // ---------- Reject: ADR-0006 coverage gap closure (issue #13) ----------
 
     [Fact]
-    public void Reject_CteWithInsert()
+    public void RejectCteWithInsert()
     {
         var guard = CreateGuard();
         var result = guard.Validate("WITH cte AS (SELECT 1) INSERT INTO t SELECT * FROM cte");
@@ -379,7 +379,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_CteWithUpdate()
+    public void RejectCteWithUpdate()
     {
         var guard = CreateGuard();
         var result = guard.Validate("WITH cte AS (SELECT 1) UPDATE t SET x = 1 FROM cte");
@@ -389,7 +389,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_CteWithMerge()
+    public void RejectCteWithMerge()
     {
         var guard = CreateGuard();
         var result = guard.Validate("WITH cte AS (SELECT 1) MERGE INTO t USING cte ON 1=1 WHEN MATCHED THEN DELETE;");
@@ -399,7 +399,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_DeclareTableVariable()
+    public void RejectDeclareTableVariable()
     {
         var guard = CreateGuard();
         // ADR-0006 Consequences: DECLARE @t TABLE is not a SELECT and is rejected before
@@ -411,7 +411,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_ExecuteStoredProcedure()
+    public void RejectExecuteStoredProcedure()
     {
         var guard = CreateGuard();
         // ADR-0006 Consequences: EXECUTE of even read-only system SPs is not permitted.
@@ -422,13 +422,13 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_ExecuteAsNestedInBeginEnd()
+    public void RejectExecuteAsNestedInBeginEnd()
     {
         var guard = CreateGuard();
         // EXECUTE AS nested inside BEGIN/END is rejected by the Layer 1 catch-all
         // (BeginEndBlockStatement fires non_select_statement before the inner
         // ExecuteAsStatement is visited — first-rejection-wins). The attack vector
-        // is still blocked; the rule differs from Reject_ExecuteAs because the
+        // is still blocked; the rule differs from RejectExecuteAs because the
         // outer statement is visited first.
         var result = guard.Validate("BEGIN EXECUTE AS USER = 'sa' END");
         var rejection = RequireRejection(result);
@@ -437,13 +437,13 @@ public class GuardTests
     }
 
     [Fact]
-    public void Reject_BulkInsertNestedInIf()
+    public void RejectBulkInsertNestedInIf()
     {
         var guard = CreateGuard();
         // BULK INSERT nested inside IF is rejected by the Layer 1 catch-all
         // (IfStatement fires non_select_statement before the inner BulkInsertStatement
         // is visited — first-rejection-wins). The attack vector is still blocked; the
-        // rule differs from Reject_BulkInsert because the outer statement is visited first.
+        // rule differs from RejectBulkInsert because the outer statement is visited first.
         var result = guard.Validate("IF (1=1) BULK INSERT t FROM 'file.csv'");
         var rejection = RequireRejection(result);
         Assert.Equal("non_select_statement", rejection.Rule);
@@ -453,7 +453,7 @@ public class GuardTests
     // ---------- Unrestricted mode ----------
 
     [Fact]
-    public void UnrestrictedMode_SkipsValidation()
+    public void UnrestrictedModeSkipsValidation()
     {
         var guard = CreateGuard(AccessMode.Unrestricted);
         // In Unrestricted mode, even destructive SQL is accepted — the Guard does not gate.
@@ -464,7 +464,7 @@ public class GuardTests
     // ---------- Wrapped SQL shape ----------
 
     [Fact]
-    public void WrappedSql_ContainsSentinelComment()
+    public void WrappedSqlContainsSentinelComment()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT 1");
@@ -476,7 +476,7 @@ public class GuardTests
     [InlineData("WITH n AS (SELECT 1 AS a) SELECT a FROM n")]
     [InlineData("SELECT 1 AS a -- trailing comment")]
     [InlineData("SELECT 1 AS a;")]
-    public void WrappedSql_IsValidTSql_AndKeepsTheLinesOfTheQuery(string sql)
+    public void WrappedSqlIsValidTSqlAndKeepsTheLinesOfTheQuery(string sql)
     {
         GuardResult result = CreateGuard().Validate(sql);
 
@@ -491,7 +491,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void WrappedSql_ContainsTransactionWrapper()
+    public void WrappedSqlContainsTransactionWrapper()
     {
         var guard = CreateGuard();
         var result = guard.Validate("SELECT 1");
@@ -501,7 +501,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void WrappedSql_ContainsOriginalSql()
+    public void WrappedSqlContainsOriginalSql()
     {
         var guard = CreateGuard();
         var sql = "SELECT 1";
@@ -528,7 +528,7 @@ public class GuardTests
 
     [Theory]
     [MemberData(nameof(ServerFileFunctions))]
-    public void Reject_ServerFileFunction_HoweverTheNameIsWritten(string function)
+    public void RejectServerFileFunctionHoweverTheNameIsWritten(string function)
     {
         SqlGuard guard = CreateGuard();
         string[] queries =
@@ -558,7 +558,7 @@ public class GuardTests
     [InlineData("SELECT * FROM sys.[dm_os_ﬁle_exists]('/etc/passwd')")]
     [InlineData("SELECT * FROM sys.[dm_os_file_exists ]('/etc/passwd')")]
     [InlineData("SELECT * FROM [fn_trace_ｇettable]('/etc/passwd', 1)")]
-    public void Reject_ServerFileFunction_InSpellingsThatSqlServerAlsoResolves(string sql) =>
+    public void RejectServerFileFunctionInSpellingsThatSqlServerAlsoResolves(string sql) =>
         Assert.Equal("server_file_function", RequireRejection(CreateGuard().Validate(sql)).Rule);
 
     [Theory]
@@ -572,7 +572,7 @@ public class GuardTests
     [InlineData("SELECT * FROM dbo.fn_trace_gettable_archive('x')")]
     [InlineData("SELECT 'sys.fn_trace_gettable(1)' AS [sys.dm_os_file_exists('x')]")]
     [InlineData("SELECT n.c.value('.', 'int') FROM dbo.t AS fn_filelog CROSS APPLY fn_filelog.doc.nodes('/a') AS n(c)")]
-    public void Accept_NamesThatOnlyResembleServerFileFunctions(string sql) =>
+    public void AcceptNamesThatOnlyResembleServerFileFunctions(string sql) =>
         Assert.True(CreateGuard().Validate(sql).Accepted);
 
     // ---- Long chains and nested keywords, which use up the stack ----
@@ -625,7 +625,7 @@ public class GuardTests
 
     [Theory]
     [MemberData(nameof(ChainShapeNames))]
-    public void Reject_ChainBeyondLimit_BeforeParsing(string shape)
+    public void RejectChainBeyondLimitBeforeParsing(string shape)
     {
         string sql = ChainShapes[shape](SqlNestingLimit.MaxChainLength + 1);
         // Checked first: without this limit, the calls below overflow the stack and end the test process.
@@ -637,7 +637,7 @@ public class GuardTests
     /// <summary>Half the limit, because some shapes use two counted keywords in each step.</summary>
     [Theory]
     [MemberData(nameof(ChainShapeNames))]
-    public void ChainNearLimit_DoesNotOverflowTheStack(string shape)
+    public void ChainNearLimitDoesNotOverflowTheStack(string shape)
     {
         string sql = ChainShapes[shape](SqlNestingLimit.MaxChainLength / 2 - 1);
         Assert.Null(SqlNestingLimit.FindViolation(sql));
@@ -651,7 +651,7 @@ public class GuardTests
     [Theory]
     [InlineData("SELECT 1")]
     [InlineData("SELECT 1 WHERE 1 IN (2, (SELECT 3")]
-    public void Reject_ChainsAddUpAcrossParentheses(string prefix)
+    public void RejectChainsAddUpAcrossParentheses(string prefix)
     {
         // The tree is as deep as the outer chain plus the inner one, on whichever side the parentheses are.
         int half = (SqlNestingLimit.MaxChainLength / 2) + 1;
@@ -662,7 +662,7 @@ public class GuardTests
     [Theory]
     [InlineData(AccessMode.Restricted)]
     [InlineData(AccessMode.Unrestricted)]
-    public void Reject_InputsThatOverflowedTheStack(AccessMode mode)
+    public void RejectInputsThatOverflowedTheStack(AccessMode mode)
     {
         string[] inputs =
         [
@@ -678,7 +678,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Accept_LargeRealisticQueries()
+    public void AcceptLargeRealisticQueries()
     {
         SqlGuard guard = CreateGuard();
         string[] queries =
@@ -693,7 +693,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void Classify_LargeRealisticScripts()
+    public void ClassifyLargeRealisticScripts()
     {
         string rows = string.Join(", ", Enumerable.Range(1, 1_000).Select(i => $"({i}, -{i} * 2 + 1, N'name {i}')"));
         Assert.Equal("INSERT", Assert.Single(StatementClassifier.Classify($"INSERT INTO dbo.t (a, b, c) VALUES {rows}")).StatementType);
@@ -706,7 +706,7 @@ public class GuardTests
     }
 
     [Fact]
-    public void FuzzCorpus_PassesThroughTheGuardAndClassifier()
+    public void FuzzCorpusPassesThroughTheGuardAndClassifier()
     {
         DirectoryInfo? root = new(AppContext.BaseDirectory);
         while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "fuzz", "corpus")))

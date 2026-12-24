@@ -4,11 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Tools;
+namespace MssqlMcp.Tools;
 
 /// <summary>
 /// The one definition of the MCP server: services, tools, annotations and instructions.

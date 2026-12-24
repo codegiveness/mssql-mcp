@@ -1,9 +1,9 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Integration test for the Restricted-mode transaction wrapper per ADR-0007.
@@ -16,8 +16,8 @@ public class GuardIntegrationTests
 {
     private static string? ConnectionString => Environment.GetEnvironmentVariable("MSSQL_CONNECTION_STRING");
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task TransactionWrapper_RollsBackInsert_RowCountStaysZero()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task TransactionWrapperRollsBackInsertRowCountStaysZero()
     {
 
 
@@ -65,8 +65,8 @@ public class GuardIntegrationTests
         }
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task Guard_AcceptsSelectAgainstRealServer_ReturnsRows()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task GuardAcceptsSelectAgainstRealServerReturnsRows()
     {
 
 

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Starts the built server as a real process and checks exit codes and output streams.
@@ -75,7 +75,7 @@ public class ServerProcessTests
     }
 
     [Fact]
-    public async Task EndOfInput_ExitsZero()
+    public async Task EndOfInputExitsZero()
     {
         (int exitCode, string output, _) = await RunAsync(Server([]));
 
@@ -84,7 +84,7 @@ public class ServerProcessTests
     }
 
     [Fact(Skip = "Needs a POSIX shell.", SkipUnless = nameof(IsUnix))]
-    public async Task UnreadableStandardInput_ReportsTheFailureAndExitsOne()
+    public async Task UnreadableStandardInputReportsTheFailureAndExitsOne()
     {
         (int exitCode, string output, string error) = await RunAsync(
             StartInfo("/bin/sh", ["-c", "exec dotnet \"$0\" < /", ServerPath]));
@@ -100,7 +100,7 @@ public class ServerProcessTests
     [Theory(Skip = "Needs POSIX signals.", SkipUnless = nameof(IsUnix))]
     [InlineData("TERM")]
     [InlineData("INT")]
-    public async Task Signal_StopsTheServerWithExitZero(string signal)
+    public async Task SignalStopsTheServerWithExitZero(string signal)
     {
         using RunningProcess server = new(Server([]));
         await server.RequestAsync(InitializeRequest);
@@ -117,7 +117,7 @@ public class ServerProcessTests
     [InlineData("missing/server.log")]
     [InlineData("../server.log")]
     [InlineData("")]
-    public async Task UnusableLogFile_FailsWithStartupMessage(string relativePath)
+    public async Task UnusableLogFileFailsWithStartupMessage(string relativePath)
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("mssql-mcp-");
         try
@@ -138,7 +138,7 @@ public class ServerProcessTests
     }
 
     [Fact]
-    public async Task ValueFlagWithoutValue_StartsWithAWarning()
+    public async Task ValueFlagWithoutValueStartsWithAWarning()
     {
         (int exitCode, string output, string error) = await RunAsync(Server(["--access-mode"]));
 
@@ -148,7 +148,7 @@ public class ServerProcessTests
     }
 
     [Fact]
-    public async Task Validate_ReportsAnInvalidLogLevelLikeANormalStart()
+    public async Task ValidateReportsAnInvalidLogLevelLikeANormalStart()
     {
         (int ExitCode, string Output, string Error) start = await RunAsync(Server(["--log-level", "bogus"]));
         (int ExitCode, string Output, string Error) validate = await RunAsync(Server(["--log-level", "bogus", "--validate"]));
@@ -158,7 +158,7 @@ public class ServerProcessTests
     }
 
     [Fact]
-    public async Task EntraAuthentication_FailsWithStartupMessage()
+    public async Task EntraAuthenticationFailsWithStartupMessage()
     {
         (int ExitCode, string Output, string Error) result = await RunAsync(Server(
             [], ("MSSQL_CONNECTION_STRING", "Server=127.0.0.1,1;Authentication=Active Directory Default")));
@@ -169,7 +169,7 @@ public class ServerProcessTests
     [Theory]
     [InlineData("--version", "mssql-mcp ")]
     [InlineData("--help", "Usage: mssql-mcp ")]
-    public async Task InformationFlag_PrintsToStandardOutput(string flag, string expected)
+    public async Task InformationFlagPrintsToStandardOutput(string flag, string expected)
     {
         (int exitCode, string output, string error) = await RunAsync(Server([flag]));
 
@@ -179,7 +179,7 @@ public class ServerProcessTests
     }
 
     [Fact]
-    public async Task ConsoleWriteLine_DoesNotReachTheProtocolStream()
+    public async Task ConsoleWriteLineDoesNotReachTheProtocolStream()
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("mssql-mcp-");
         try

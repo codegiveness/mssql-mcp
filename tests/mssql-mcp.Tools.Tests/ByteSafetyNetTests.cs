@@ -1,8 +1,8 @@
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Tools.Json;
+using MssqlMcp.Tools.Json;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the byte-size transport safety net (ADR-0003 amendment). The cap
@@ -37,7 +37,7 @@ public class ByteSafetyNetTests
     }
 
     [Fact]
-    public void ByteCap_UnderThreshold_ReturnsAllRows()
+    public void ByteCapUnderThresholdReturnsAllRows()
     {
         List<Dictionary<string, object?>> rows = RowsOfSize(rowCount: 10, approxBytesPerRow: 100);
 
@@ -51,7 +51,7 @@ public class ByteSafetyNetTests
     }
 
     [Fact]
-    public void ByteCap_AtThreshold_TruncatesWithNotice()
+    public void ByteCapAtThresholdTruncatesWithNotice()
     {
         // 1000 rows of ~100KB = ~100MB total. 10MB cap must truncate.
         List<Dictionary<string, object?>> rows = RowsOfSize(rowCount: 1000, approxBytesPerRow: 100_000);
@@ -76,7 +76,7 @@ public class ByteSafetyNetTests
     }
 
     [Fact]
-    public void ByteCap_Disabled_WhenZero()
+    public void ByteCapDisabledWhenZero()
     {
         // maxBytes=0 disables the cap entirely — all rows returned, single content.
         List<Dictionary<string, object?>> rows = RowsOfSize(rowCount: 50, approxBytesPerRow: 1000);
@@ -91,7 +91,7 @@ public class ByteSafetyNetTests
     }
 
     [Fact]
-    public void ByteCap_CustomThreshold_1MB()
+    public void ByteCapCustomThreshold1MB()
     {
         // 50 rows of ~50KB = ~2.5MB. 1MB cap truncates earlier than 10MB would.
         List<Dictionary<string, object?>> rows = RowsOfSize(rowCount: 50, approxBytesPerRow: 50_000);
@@ -112,7 +112,7 @@ public class ByteSafetyNetTests
 
 
     [Fact]
-    public void ByteCap_DataFirst_NoticeSecond()
+    public void ByteCapDataFirstNoticeSecond()
     {
         List<Dictionary<string, object?>> rows = RowsOfSize(rowCount: 10, approxBytesPerRow: 2_000_000);
 
@@ -136,7 +136,7 @@ public class ByteSafetyNetTests
     }
 
     [Fact]
-    public void ByteCap_EmptyResult_ReturnsEmptyArray()
+    public void ByteCapEmptyResultReturnsEmptyArray()
     {
         List<Dictionary<string, object?>> rows = [with(0)];
 
@@ -150,7 +150,7 @@ public class ByteSafetyNetTests
         Assert.Equal(0, doc.RootElement.GetArrayLength());
     }
     [Fact]
-    public void ByteCap_ReservesClosingBracket_AtExactBoundary()
+    public void ByteCapReservesClosingBracketAtExactBoundary()
     {
         List<object> items = ["x", "y"];
         CallToolResult fits = ToolErrors.SuccessWithByteCap(items, 9);
@@ -163,7 +163,7 @@ public class ByteSafetyNetTests
     }
 
     [Fact]
-    public void ByteCap_ReaderTruncation_RemainsVisibleWhenRetainedRowsFit()
+    public void ByteCapReaderTruncationRemainsVisibleWhenRetainedRowsFit()
     {
         CallToolResult result = ToolErrors.SuccessWithByteCap(["x"], 100, isTruncated: true);
         Assert.False(result.IsError);
@@ -174,7 +174,7 @@ public class ByteSafetyNetTests
 
 
     [Fact]
-    public void ByteCap_MixedObjectList_SerializesAll()
+    public void ByteCapMixedObjectListSerializesAll()
     {
         // list_objects returns a List<object> where elements may be row dicts or notice objects.
         // The covariant IReadOnlyList<object> overload must handle both without copying.
@@ -194,7 +194,7 @@ public class ByteSafetyNetTests
     }
 
     [Fact]
-    public void ByteCap_PassesNullLogger_WithoutThrowing()
+    public void ByteCapPassesNullLoggerWithoutThrowing()
     {
         List<Dictionary<string, object?>> rows = RowsOfSize(rowCount: 5, approxBytesPerRow: 200_000);
 
@@ -204,7 +204,7 @@ public class ByteSafetyNetTests
     }
 
     [Fact]
-    public void ByteCap_Logger_ReceivesWarning_OnTruncation()
+    public void ByteCapLoggerReceivesWarningOnTruncation()
     {
         // Use a capturing logger to verify the warning fires.
         TestLogger logger = new();

@@ -6,20 +6,20 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Checks the ADR-0010 error classes with a real executor, so SqlClient itself creates the exceptions.
 /// </summary>
 public class ErrorMappingTests
 {
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
     [Trait("Category", "Integration")]
-    public async Task CommandTimeout_IsReportedAsTimeout()
+    public async Task CommandTimeoutIsReportedAsTimeout()
     {
         MssqlMcpOptions options = new()
         {
@@ -35,9 +35,9 @@ public class ErrorMappingTests
         Assert.Equal(1000, error.RootElement.GetProperty("timeout_ms").GetInt64());
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
     [Trait("Category", "Integration")]
-    public async Task ExhaustedRetries_AreReportedAsConnection()
+    public async Task ExhaustedRetriesAreReportedAsConnection()
     {
         // SQL Server answers with error 4060, which SqlClient retries and then wraps in an AggregateException.
         SqlConnectionStringBuilder connection = new(Environment.GetEnvironmentVariable("MSSQL_CONNECTION_STRING")!)
@@ -58,7 +58,7 @@ public class ErrorMappingTests
     [Theory]
     [InlineData(null)]
     [InlineData("SalesDb")]
-    public async Task ServerNotListening_IsReportedAsConnection(string? database)
+    public async Task ServerNotListeningIsReportedAsConnection(string? database)
     {
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
@@ -73,7 +73,7 @@ public class ErrorMappingTests
     [Theory]
     [InlineData(null)]
     [InlineData("SalesDb")]
-    public async Task ServerNotAnswering_IsReportedAsConnection(string? database)
+    public async Task ServerNotAnsweringIsReportedAsConnection(string? database)
     {
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
@@ -87,7 +87,7 @@ public class ErrorMappingTests
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
-    public async Task BlankDatabase_ExplainsTheArgument(string database)
+    public async Task BlankDatabaseExplainsTheArgument(string database)
     {
         McpException error = await Assert.ThrowsAsync<McpException>(
             () => CreateDatabaseTools(port: 1).ListSchemas(database, TestContext.Current.CancellationToken));
@@ -96,7 +96,7 @@ public class ErrorMappingTests
     }
 
     [Fact]
-    public void LargeTimeout_IsNotReportedAsANegativeNumber()
+    public void LargeTimeoutIsNotReportedAsANegativeNumber()
     {
         using JsonDocument error = ReadError(ToolErrors.Timeout(int.MaxValue));
 

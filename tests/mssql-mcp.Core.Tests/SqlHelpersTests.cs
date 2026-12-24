@@ -1,6 +1,6 @@
 using NSubstitute;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for <see cref="SqlHelpers.QuoteIdentifier"/> (SQL-injection load-bearing) and
@@ -14,31 +14,31 @@ public class SqlHelpersTests
     [InlineData("normal", "[normal]")]
     [InlineData("dbo", "[dbo]")]
     [InlineData("MyDatabase", "[MyDatabase]")]
-    public void QuoteIdentifier_NormalName_ReturnsBracketed(string input, string expected)
+    public void QuoteIdentifierNormalNameReturnsBracketed(string input, string expected)
     {
         Assert.Equal(expected, SqlHelpers.QuoteIdentifier(input));
     }
 
     [Fact]
-    public void QuoteIdentifier_NameWithBracket_ReturnsDoubled()
+    public void QuoteIdentifierNameWithBracketReturnsDoubled()
     {
         Assert.Equal("[my]]db]", SqlHelpers.QuoteIdentifier("my]db"));
     }
 
     [Fact]
-    public void QuoteIdentifier_NameWithMultipleBrackets_ReturnsAllDoubled()
+    public void QuoteIdentifierNameWithMultipleBracketsReturnsAllDoubled()
     {
         Assert.Equal("[my]]weird]]db]]]", SqlHelpers.QuoteIdentifier("my]weird]db]"));
     }
 
     [Fact]
-    public void QuoteIdentifier_EmptyString_ReturnsEmptyBrackets()
+    public void QuoteIdentifierEmptyStringReturnsEmptyBrackets()
     {
         Assert.Equal("[]", SqlHelpers.QuoteIdentifier(string.Empty));
     }
 
     [Fact]
-    public void QuoteIdentifier_InjectionAttemptIsNeutralized()
+    public void QuoteIdentifierInjectionAttemptIsNeutralized()
     {
         // Classic injection: name = "x]; DROP TABLE y; --"
         // Without doubling, "[x]; DROP TABLE y; --]" would be interpreted as the identifier "x"
@@ -63,7 +63,7 @@ public class SqlHelpersTests
     ];
 
     [Fact]
-    public async Task ValidateDatabase_ExistsOnlineMultiUser_ReturnsValid()
+    public async Task ValidateDatabaseExistsOnlineMultiUserReturnsValid()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(DbRow("ONLINE", "MULTI_USER"), false));
@@ -75,7 +75,7 @@ public class SqlHelpersTests
     }
 
     [Fact]
-    public async Task ValidateDatabase_NoRows_ReturnsDoesNotExistError()
+    public async Task ValidateDatabaseNoRowsReturnsDoesNotExistError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
@@ -93,7 +93,7 @@ public class SqlHelpersTests
     [InlineData("OFFLINE")]
     [InlineData("SUSPECT")]
     [InlineData("EMERGENCY")]
-    public async Task ValidateDatabase_NotOnline_ReturnsNotOnlineError(string stateDesc)
+    public async Task ValidateDatabaseNotOnlineReturnsNotOnlineError(string stateDesc)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(DbRow(stateDesc, "MULTI_USER"), false));
@@ -109,7 +109,7 @@ public class SqlHelpersTests
     [Theory]
     [InlineData("SINGLE_USER")]
     [InlineData("RESTRICTED_USER")]
-    public async Task ValidateDatabase_NotMultiUser_ReturnsNotMultiUserError(string userAccessDesc)
+    public async Task ValidateDatabaseNotMultiUserReturnsNotMultiUserError(string userAccessDesc)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(DbRow("ONLINE", userAccessDesc), false));
@@ -123,7 +123,7 @@ public class SqlHelpersTests
     }
 
     [Fact]
-    public async Task ValidateDatabase_PassesDatabaseNameAsParameter_NotInline()
+    public async Task ValidateDatabasePassesDatabaseNameAsParameterNotInline()
     {
         IReadOnlyDictionary<string, object>? captured = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();

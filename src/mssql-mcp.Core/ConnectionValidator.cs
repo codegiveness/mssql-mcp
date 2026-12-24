@@ -1,8 +1,8 @@
 using Microsoft.Data.SqlClient;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Pre-flight connection check for the <c>--validate</c> CLI flag (ticket 10).

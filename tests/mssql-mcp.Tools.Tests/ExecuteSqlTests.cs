@@ -4,13 +4,13 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the execute_sql tool in Restricted mode (ADR-0010 error shapes, ADR-0009 return shape).
@@ -68,7 +68,7 @@ public class ExecuteSqlTests
     // ---------- Success path ----------
 
     [Fact]
-    public async Task ExecuteSql_SelectOne_ReturnsJsonArray_AndIsErrorFalse()
+    public async Task ExecuteSqlSelectOneReturnsJsonArrayAndIsErrorFalse()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // SELECT 1 produces a single column with empty name → key "" per ADR-0009.
@@ -89,7 +89,7 @@ public class ExecuteSqlTests
     }
 
     [Fact]
-    public async Task ExecuteSql_GuardAccept_PassesWrappedSqlToExecutor()
+    public async Task ExecuteSqlGuardAcceptPassesWrappedSqlToExecutor()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
@@ -106,7 +106,7 @@ public class ExecuteSqlTests
     }
 
     [Fact]
-    public async Task ExecuteSql_EmptyResult_ReturnsEmptyArray_AndIsErrorFalse()
+    public async Task ExecuteSqlEmptyResultReturnsEmptyArrayAndIsErrorFalse()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
@@ -121,7 +121,7 @@ public class ExecuteSqlTests
     // ---------- Guard rejections ----------
 
     [Fact]
-    public async Task ExecuteSql_UndefinedProgrammaticMode_DoesNotPermitWrites()
+    public async Task ExecuteSqlUndefinedProgrammaticModeDoesNotPermitWrites()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         MssqlMcpOptions options = RestrictedOptions();
@@ -137,7 +137,7 @@ public class ExecuteSqlTests
     }
 
     [Fact]
-    public async Task ExecuteSql_GuardRejectsDropTable_ReturnsGuardRejection_AndIsErrorTrue()
+    public async Task ExecuteSqlGuardRejectsDropTableReturnsGuardRejectionAndIsErrorTrue()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         SqlTools tools = CreateTools(executor, RestrictedOptions());
@@ -156,7 +156,7 @@ public class ExecuteSqlTests
     }
 
     [Fact]
-    public async Task ExecuteSql_GuardRejectsSelectInto_ReturnsGuardRejection_WithSelectIntoRule()
+    public async Task ExecuteSqlGuardRejectsSelectIntoReturnsGuardRejectionWithSelectIntoRule()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         SqlTools tools = CreateTools(executor, RestrictedOptions());
@@ -174,7 +174,7 @@ public class ExecuteSqlTests
     // ---------- SQL error path ----------
 
     [Fact]
-    public async Task ExecuteSql_SqlException_ReturnsSqlError_AndIsErrorTrue()
+    public async Task ExecuteSqlSqlExceptionReturnsSqlErrorAndIsErrorTrue()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -196,7 +196,7 @@ public class ExecuteSqlTests
     // ---------- Timeout path ----------
 
     [Fact]
-    public async Task ExecuteSql_OperationCanceled_ReturnsTimeoutError_AndIsErrorTrue()
+    public async Task ExecuteSqlOperationCanceledReturnsTimeoutErrorAndIsErrorTrue()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -216,7 +216,7 @@ public class ExecuteSqlTests
     // ---------- Unrestricted mode ----------
 
     [Fact]
-    public async Task ExecuteSql_UnrestrictedMode_Select_SkipsGuard_ExecutesRawSql()
+    public async Task ExecuteSqlUnrestrictedModeSelectSkipsGuardExecutesRawSql()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(
@@ -247,7 +247,7 @@ public class ExecuteSqlTests
     // ---------- Empty input ----------
 
     [Fact]
-    public async Task ExecuteSql_EmptyInput_ReturnsGuardRejection_RuleEmptyBatch()
+    public async Task ExecuteSqlEmptyInputReturnsGuardRejectionRuleEmptyBatch()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         SqlTools tools = CreateTools(executor, RestrictedOptions());
@@ -265,7 +265,7 @@ public class ExecuteSqlTests
     // ---------- Null column value preserved (ADR-0009: NULL → JSON null) ----------
 
     [Fact]
-    public async Task ExecuteSql_NullColumn_PreservedInJson()
+    public async Task ExecuteSqlNullColumnPreservedInJson()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(
@@ -289,7 +289,7 @@ public class ExecuteSqlTests
     // ---------- INTERNAL error (catch-all) ----------
 
     [Fact]
-    public async Task ExecuteSql_UnexpectedException_ReturnsInternalError_AndIsErrorTrue()
+    public async Task ExecuteSqlUnexpectedExceptionReturnsInternalErrorAndIsErrorTrue()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -309,7 +309,7 @@ public class ExecuteSqlTests
     // ---------- Client cancellation is NOT a timeout ----------
 
     [Fact]
-    public async Task ExecuteSql_ClientCancellation_Rethrows_NotTimeout()
+    public async Task ExecuteSqlClientCancellationRethrowsNotTimeout()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         using var cts = new CancellationTokenSource();
@@ -326,7 +326,7 @@ public class ExecuteSqlTests
     // ---------- SqlException with fallback path ----------
 
     [Fact]
-    public async Task ExecuteSql_SqlException_UsesFirstErrorProperties()
+    public async Task ExecuteSqlSqlExceptionUsesFirstErrorProperties()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -342,7 +342,7 @@ public class ExecuteSqlTests
         Assert.Equal("SQL208", doc.RootElement.GetProperty("code").GetString());
     }
     [Fact]
-    public async Task ExecuteSql_EarlyReaderStop_ReturnsRetainedDataAndNotice()
+    public async Task ExecuteSqlEarlyReaderStopReturnsRetainedDataAndNotice()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())

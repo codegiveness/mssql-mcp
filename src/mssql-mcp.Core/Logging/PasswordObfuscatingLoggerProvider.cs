@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace mssql_mcp.Core.Logging;
+namespace MssqlMcp.Core.Logging;
 
 /// <summary>
 /// Wraps another <see cref="ILoggerProvider"/> and applies <see cref="PasswordObfuscator"/>

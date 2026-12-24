@@ -2,13 +2,13 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the execute_sql tool in Unrestricted mode (ADR-0001 dual-mode, ADR-0009
@@ -47,7 +47,7 @@ public class ExecuteSqlUnrestrictedTests
     [InlineData("SELECT 1 AS a", false)]
     [InlineData("SELECT 1 AS a INTO dbo.Copy", true)]
     [InlineData("SELECT 1 AS a; SELECT 1 AS a INTO dbo.Copy", true)]
-    public async Task Unrestricted_SelectInto_IsSentAsAWrite(string sql, bool writes)
+    public async Task UnrestrictedSelectIntoIsSentAsAWrite(string sql, bool writes)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(sql, Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
@@ -63,7 +63,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- DML returns status objects ----------
 
     [Fact]
-    public async Task Unrestricted_Update_ReturnsStatusObject()
+    public async Task UnrestrictedUpdateReturnsStatusObject()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteNonQueryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -87,7 +87,7 @@ public class ExecuteSqlUnrestrictedTests
     }
 
     [Fact]
-    public async Task Unrestricted_Insert_ReturnsStatusObject()
+    public async Task UnrestrictedInsertReturnsStatusObject()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteNonQueryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -107,7 +107,7 @@ public class ExecuteSqlUnrestrictedTests
     }
 
     [Fact]
-    public async Task Unrestricted_Delete_ReturnsStatusObject()
+    public async Task UnrestrictedDeleteReturnsStatusObject()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteNonQueryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -128,7 +128,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- DDL returns status objects with object name ----------
 
     [Fact]
-    public async Task Unrestricted_CreateTable_ReturnsStatusWithObjectName()
+    public async Task UnrestrictedCreateTableReturnsStatusWithObjectName()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteNonQueryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -156,7 +156,7 @@ public class ExecuteSqlUnrestrictedTests
     }
 
     [Fact]
-    public async Task Unrestricted_DropTable_ReturnsStatusWithObjectName()
+    public async Task UnrestrictedDropTableReturnsStatusWithObjectName()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteNonQueryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -180,7 +180,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- SELECT in Unrestricted mode still returns rows ----------
 
     [Fact]
-    public async Task Unrestricted_Select_ReturnsRowsNotStatus()
+    public async Task UnrestrictedSelectReturnsRowsNotStatus()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(
@@ -205,7 +205,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- Multiple statements ----------
 
     [Fact]
-    public async Task Unrestricted_MultipleStatements_ReturnsArrayOfStatusObjects()
+    public async Task UnrestrictedMultipleStatementsReturnsArrayOfStatusObjects()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // ExecuteNonQueryAsync on a multi-statement batch returns the cumulative rows affected,
@@ -236,7 +236,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- No transaction wrapper ----------
 
     [Fact]
-    public async Task Unrestricted_NoTransactionWrapper()
+    public async Task UnrestrictedNoTransactionWrapper()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteNonQueryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -257,7 +257,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- Guard is bypassed ----------
 
     [Fact]
-    public async Task Unrestricted_GuardBypassed()
+    public async Task UnrestrictedGuardBypassed()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteNonQueryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -276,7 +276,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- SQL error path ----------
 
     [Fact]
-    public async Task Unrestricted_SqlException_ReturnsSqlError()
+    public async Task UnrestrictedSqlExceptionReturnsSqlError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteNonQueryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -297,7 +297,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- Empty input still rejected ----------
 
     [Fact]
-    public async Task Unrestricted_EmptyInput_ReturnsGuardRejection()
+    public async Task UnrestrictedEmptyInputReturnsGuardRejection()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         SqlTools tools = CreateTools(executor);
@@ -316,7 +316,7 @@ public class ExecuteSqlUnrestrictedTests
     // ---------- explain_query remains Guarded in Unrestricted mode (no bypass) ----------
 
     [Fact]
-    public async Task ExplainQuery_StillGuardedInUnrestrictedMode()
+    public async Task ExplainQueryStillGuardedInUnrestrictedMode()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         MssqlMcpOptions opts = UnrestrictedOptions();

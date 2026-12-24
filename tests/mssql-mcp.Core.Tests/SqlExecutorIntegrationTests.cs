@@ -1,8 +1,8 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
-using mssql_mcp.Tests;
+using MssqlMcp.Tests;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 [Trait("Category", "Integration")]
 public class SqlExecutorIntegrationTests
@@ -18,7 +18,7 @@ public class SqlExecutorIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(IntegrationEnvironment.Enabled), SkipType = typeof(IntegrationEnvironment))]
-    public async Task CoercionAcrossRows_PreservesIndependentRowsNullsAndFullDecimalPrecision()
+    public async Task CoercionAcrossRowsPreservesIndependentRowsNullsAndFullDecimalPrecision()
     {
         SqlExecutor executor = CreateExecutor();
         SqlQueryResult result = await executor.ExecuteQueryAsync("""
@@ -37,7 +37,7 @@ public class SqlExecutorIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(IntegrationEnvironment.Enabled), SkipType = typeof(IntegrationEnvironment))]
-    public async Task CancelledBlockedPlan_WithUnlimitedQueryTimeout_LeavesSmallPoolUsable()
+    public async Task CancelledBlockedPlanWithUnlimitedQueryTimeoutLeavesSmallPoolUsable()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         SqlExecutor executor = CreateExecutor();

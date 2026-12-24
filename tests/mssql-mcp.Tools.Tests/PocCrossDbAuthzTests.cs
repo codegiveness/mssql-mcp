@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// PoC #4 — Cross-DB authz gap (INVERTED after the fix). The ValidateDatabaseSql
@@ -23,7 +23,7 @@ public class PocCrossDbAuthzTests
     /// checks are still present, and no other permission primitives are needed.
     /// </summary>
     [Fact]
-    public void CB1_ValidateDatabaseSql_HasPermissionPredicate()
+    public void CB1ValidateDatabaseSqlHasPermissionPredicate()
     {
         System.Reflection.FieldInfo? field = typeof(SqlHelpers).GetField(
             "ValidateDatabaseSql",
@@ -50,7 +50,7 @@ public class PocCrossDbAuthzTests
     /// the "does not exist" error — the login cannot tell whether the DB exists.
     /// </summary>
     [Fact]
-    public async Task CB2_ValidateDatabaseAsync_RejectsDbWithNoLoginAccess()
+    public async Task CB2ValidateDatabaseAsyncRejectsDbWithNoLoginAccess()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // HAS_DBACCESS returns 0/NULL → 0 rows. The login has no access to `payroll`.
@@ -69,7 +69,7 @@ public class PocCrossDbAuthzTests
     /// ListObjects returns an error and never issues the cross-DB sys.objects query.
     /// </summary>
     [Fact]
-    public async Task CB3_ListObjects_NoCrossDbQuery_WhenValidationFails()
+    public async Task CB3ListObjectsNoCrossDbQueryWhenValidationFails()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
 
@@ -95,7 +95,7 @@ public class PocCrossDbAuthzTests
     /// surfaced and the agent cannot distinguish non-existent from inaccessible.
     /// </summary>
     [Fact]
-    public async Task CB4_CrossDbAccessDenied_ReturnsDoesNotExistError()
+    public async Task CB4CrossDbAccessDeniedReturnsDoesNotExistError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
 

@@ -6,12 +6,12 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Guard;
-using mssql_mcp.Core.Logging;
-using mssql_mcp.Tools.Json;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Guard;
+using MssqlMcp.Core.Logging;
+using MssqlMcp.Tools.Json;
 
-namespace mssql_mcp.Tools;
+namespace MssqlMcp.Tools;
 
 /// <summary>
 /// Shared error-response helpers for all MCP tools. Produces <see cref="CallToolResult"/>

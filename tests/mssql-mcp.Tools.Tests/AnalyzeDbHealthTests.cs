@@ -3,12 +3,12 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the analyze_db_health tool (ADR-0016 Ops schema, ADR-0009 return shape).
@@ -95,7 +95,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_ReturnsFiveChecks()
+    public async Task AnalyzeDbHealthReturnsFiveChecks()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks();
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -120,7 +120,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_DatabaseSize_ContainsSizeAndLog()
+    public async Task AnalyzeDbHealthDatabaseSizeContainsSizeAndLog()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(sizeMb: 4096, logMb: 128);
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -138,7 +138,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_DecimalFragmentation_IsReadIndependentlyOfCulture()
+    public async Task AnalyzeDbHealthDecimalFragmentationIsReadIndependentlyOfCulture()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks();
         canned[2][0]["max_fragmentation"] = 87.5m;
@@ -165,7 +165,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_VlfStatus_Ok_WhenUnder50()
+    public async Task AnalyzeDbHealthVlfStatusOkWhenUnder50()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(vlfCount: 12);
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -183,7 +183,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_VlfStatus_Warning_When50To1000()
+    public async Task AnalyzeDbHealthVlfStatusWarningWhen50To1000()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(vlfCount: 200);
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -200,7 +200,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_VlfStatus_Critical_WhenOver1000()
+    public async Task AnalyzeDbHealthVlfStatusCriticalWhenOver1000()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(vlfCount: 2000);
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -218,7 +218,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_VlfStatus_BoundaryAt50()
+    public async Task AnalyzeDbHealthVlfStatusBoundaryAt50()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(vlfCount: 50);
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -235,7 +235,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_VlfStatus_BoundaryAt1000()
+    public async Task AnalyzeDbHealthVlfStatusBoundaryAt1000()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(vlfCount: 1000);
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -252,7 +252,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_IndexFragmentation_WorstFormat()
+    public async Task AnalyzeDbHealthIndexFragmentationWorstFormat()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(worst: "dbo.Orders (87%)");
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -271,7 +271,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_IndexFragmentation_NullWorst_WhenEmpty()
+    public async Task AnalyzeDbHealthIndexFragmentationNullWorstWhenEmpty()
     {
         // When no fragmented indexes exist, the worst subquery returns NULL.
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(
@@ -291,7 +291,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_StatsStaleness_ReturnsCounts()
+    public async Task AnalyzeDbHealthStatsStalenessReturnsCounts()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(
             totalStats: 150, staleGt7d: 5, maxStalenessDays: 30);
@@ -311,7 +311,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_BlockingZero_ReturnsZero()
+    public async Task AnalyzeDbHealthBlockingZeroReturnsZero()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(blockedSessions: 0);
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -328,7 +328,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_BlockingNonZero_ReturnsCount()
+    public async Task AnalyzeDbHealthBlockingNonZeroReturnsCount()
     {
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks(blockedSessions: 3);
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -345,7 +345,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_CrossDb_UsesQuotedPrefix()
+    public async Task AnalyzeDbHealthCrossDbUsesQuotedPrefix()
     {
         List<string> capturedSqls = [];
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks();
@@ -366,7 +366,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_UsesSampledMode_NotDetailed()
+    public async Task AnalyzeDbHealthUsesSampledModeNotDetailed()
     {
         List<string> capturedSqls = [];
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks();
@@ -384,7 +384,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_SqlException_ReturnsSqlError()
+    public async Task AnalyzeDbHealthSqlExceptionReturnsSqlError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -400,7 +400,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_CrossDb_NotFound_ReturnsConnectionError()
+    public async Task AnalyzeDbHealthCrossDbNotFoundReturnsConnectionError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
@@ -415,7 +415,7 @@ public class AnalyzeDbHealthTests
     }
 
     [Fact]
-    public async Task AnalyzeDbHealth_ClientCancellation_Rethrows_NotTimeout()
+    public async Task AnalyzeDbHealthClientCancellationRethrowsNotTimeout()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         using CancellationTokenSource cts = new();
@@ -428,7 +428,7 @@ public class AnalyzeDbHealthTests
             await tools.AnalyzeDbHealth(database: null, cts.Token));
     }
     [Fact]
-    public async Task AnalyzeDbHealth_IncompleteInput_OmitsMisleadingSummaryAndReportsNotice()
+    public async Task AnalyzeDbHealthIncompleteInputOmitsMisleadingSummaryAndReportsNotice()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         List<List<Dictionary<string, object?>>> canned = CannedAllChecks();

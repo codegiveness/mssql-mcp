@@ -4,10 +4,10 @@ using FsCheck.Fluent;
 using FsCheck.Xunit;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// FsCheck property-based tests for the Restricted-mode Guard (ADR-0006). The example-based matrix in
@@ -85,7 +85,7 @@ public class GuardPropertyTests
 
     /// <summary>Every generated SELECT / WITH...SELECT / UNION / join / subquery shape is accepted and wrapped.</summary>
     [Property(MaxTest = Runs, EndSize = MaxSize, Replay = Seed)]
-    public Property ReadOnlyQueryShapes_AreAccepted() =>
+    public Property ReadOnlyQueryShapesAreAccepted() =>
         Prop.ForAll(Arb.From(SqlGenerators.ReadOnlyQuery), sql =>
         {
             GuardResult result = RestrictedGuard.Validate(sql);
@@ -103,7 +103,7 @@ public class GuardPropertyTests
     /// statements: a SELECT carrying them as decoys must still be accepted.
     /// </summary>
     [Property(MaxTest = Runs, EndSize = MaxSize, Replay = Seed)]
-    public Property ForbiddenKeywordsInCommentsStringsAndIdentifiers_DoNotCauseRejection() =>
+    public Property ForbiddenKeywordsInCommentsStringsAndIdentifiersDoNotCauseRejection() =>
         Prop.ForAll(Arb.From(SqlGenerators.QueryWithInertKeywords), sql =>
         {
             GuardResult result = RestrictedGuard.Validate(sql);
@@ -120,7 +120,7 @@ public class GuardPropertyTests
     /// A <c>parse_error</c> would mean the generator, not the Guard, is wrong, so it fails the property.
     /// </summary>
     [Property(MaxTest = Runs, EndSize = MaxSize, Replay = Seed)]
-    public Property ForbiddenStatements_AreRejected_InAnyBatchContext() =>
+    public Property ForbiddenStatementsAreRejectedInAnyBatchContext() =>
         Prop.ForAll(Arb.From(SqlGenerators.ForbiddenStatementInContext), sql =>
         {
             GuardResult result = RestrictedGuard.Validate(sql);
@@ -137,7 +137,7 @@ public class GuardPropertyTests
     /// enforced with the expected rule even when nested inside CTEs, derived tables, EXISTS and UNION.
     /// </summary>
     [Property(MaxTest = Runs, EndSize = MaxSize, Replay = Seed)]
-    public Property BlockedSelectConstructs_AreRejected_WithTheirRule_WhenNested() =>
+    public Property BlockedSelectConstructsAreRejectedWithTheirRuleWhenNested() =>
         Prop.ForAll(Arb.From(SqlGenerators.BlockedConstructInContext), case_ =>
         {
             GuardResult result = RestrictedGuard.Validate(case_.Sql);
@@ -154,7 +154,7 @@ public class GuardPropertyTests
     /// make both modes return a well-formed accept or reject; no input may throw.
     /// </summary>
     [Property(MaxTest = Runs, EndSize = MaxSize, Replay = Seed)]
-    public Property Validate_NeverThrows_OnArbitraryStrings() =>
+    public Property ValidateNeverThrowsOnArbitraryStrings() =>
         Prop.ForAll(Arb.From(SqlGenerators.AnyString), sql =>
         {
             foreach (SqlGuard guard in new[] { RestrictedGuard, UnrestrictedGuard })
@@ -172,7 +172,7 @@ public class GuardPropertyTests
     /// forbidden statement keywords, as seen by ScriptDom's own lexer.
     /// </summary>
     [Property(MaxTest = Runs, EndSize = MaxSize, Replay = Seed)]
-    public Property AcceptedBatches_NeverContainForbiddenKeywordTokens() =>
+    public Property AcceptedBatchesNeverContainForbiddenKeywordTokens() =>
         Prop.ForAll(Arb.From(SqlGenerators.MutatedQuery), sql =>
         {
             GuardResult result = RestrictedGuard.Validate(sql);
@@ -188,7 +188,7 @@ public class GuardPropertyTests
     /// Unrestricted <c>Validate</c> passes any non-blank input through verbatim (ADR-0006).
     /// </summary>
     [Property(MaxTest = Runs, EndSize = MaxSize, Replay = Seed)]
-    public Property AccessMode_OnlyAffectsValidate_NotValidateStrict() =>
+    public Property AccessModeOnlyAffectsValidateNotValidateStrict() =>
         Prop.ForAll(Arb.From(SqlGenerators.AnyInput), sql =>
         {
             GuardResult strict = RestrictedGuard.ValidateStrict(sql);

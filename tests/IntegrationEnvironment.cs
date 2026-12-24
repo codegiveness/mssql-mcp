@@ -1,4 +1,4 @@
-namespace mssql_mcp.Tests;
+namespace MssqlMcp.Tests;
 
 public static class IntegrationEnvironment
 {

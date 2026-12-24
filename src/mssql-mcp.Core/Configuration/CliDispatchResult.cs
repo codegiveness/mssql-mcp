@@ -1,4 +1,4 @@
-namespace mssql_mcp.Core.Configuration;
+namespace MssqlMcp.Core.Configuration;
 
 /// <summary>
 /// Discriminated result of <see cref="CliDispatch.Dispatch"/>. One of

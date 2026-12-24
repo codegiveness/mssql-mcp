@@ -2,11 +2,11 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Makes execute_sql the victim of a real deadlock and counts how often its batch ran.
@@ -14,10 +14,10 @@ namespace mssql_mcp.Tools.Tests;
 [Trait("Category", "Integration")]
 public class WriteRetryIntegrationTests
 {
-    [Theory(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    [Theory(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
     [InlineData(false, 1)]
     [InlineData(true, 2)]
-    public async Task WriteBatch_ChosenAsDeadlockVictim_RunsAgainOnlyWhenConfigured(bool retryWrites, int expectedRuns)
+    public async Task WriteBatchChosenAsDeadlockVictimRunsAgainOnlyWhenConfigured(bool retryWrites, int expectedRuns)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         string connectionString = Environment.GetEnvironmentVariable("MSSQL_CONNECTION_STRING")!;

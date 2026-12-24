@@ -1,6 +1,6 @@
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core.Configuration;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for <see cref="CliDispatch.Dispatch"/> — the pure pre-Parse arg dispatcher.
@@ -9,35 +9,35 @@ namespace mssql_mcp.Core.Tests;
 public class CliDispatchTests
 {
     [Fact]
-    public void Dispatch_VersionFlag_ReturnsVersion()
+    public void DispatchVersionFlagReturnsVersion()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--version"]);
         Assert.IsType<CliDispatchResult.Version>(result);
     }
 
     [Fact]
-    public void Dispatch_HelpFlag_ReturnsHelp()
+    public void DispatchHelpFlagReturnsHelp()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--help"]);
         Assert.IsType<CliDispatchResult.Help>(result);
     }
 
     [Fact]
-    public void Dispatch_ShortHelpFlag_ReturnsHelp()
+    public void DispatchShortHelpFlagReturnsHelp()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["-h"]);
         Assert.IsType<CliDispatchResult.Help>(result);
     }
 
     [Fact]
-    public void Dispatch_HelpWithOtherFlags_ReturnsHelp()
+    public void DispatchHelpWithOtherFlagsReturnsHelp()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--help", "--connection-string", "x"]);
         Assert.IsType<CliDispatchResult.Help>(result);
     }
 
     [Fact]
-    public void Dispatch_VersionWithHelp_ReturnsHelp()
+    public void DispatchVersionWithHelpReturnsHelp()
     {
         // Help takes precedence over version per ADR-0031.
         CliDispatchResult result = CliDispatch.Dispatch(["--version", "--help"]);
@@ -45,21 +45,21 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void Dispatch_NoArgs_ReturnsRunServer()
+    public void DispatchNoArgsReturnsRunServer()
     {
         CliDispatchResult result = CliDispatch.Dispatch([]);
         Assert.IsType<CliDispatchResult.RunServer>(result);
     }
 
     [Fact]
-    public void Dispatch_ConnectionString_ReturnsRunServer()
+    public void DispatchConnectionStringReturnsRunServer()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--connection-string", "Server=x;"]);
         Assert.IsType<CliDispatchResult.RunServer>(result);
     }
 
     [Fact]
-    public void Dispatch_ConnectionStringConsumesNextTokenAsValue()
+    public void DispatchConnectionStringConsumesNextTokenAsValue()
     {
         // --connection-string consumes the next token as its value,
         // so "upgrade" is not treated as an unknown flag here (that's #59).
@@ -68,14 +68,14 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void Dispatch_ValidateFlag_ReturnsRunServer()
+    public void DispatchValidateFlagReturnsRunServer()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--validate"]);
         Assert.IsType<CliDispatchResult.RunServer>(result);
     }
 
     [Fact]
-    public void Dispatch_ConnectionStringEqualsForm_DoesNotConsumeNextToken()
+    public void DispatchConnectionStringEqualsFormDoesNotConsumeNextToken()
     {
         // --connection-string=x is self-contained; the next token is a real flag.
         CliDispatchResult result = CliDispatch.Dispatch(["--connection-string=x", "--help"]);
@@ -83,7 +83,7 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void Dispatch_ConnectionStringConsumesVersionAsValue()
+    public void DispatchConnectionStringConsumesVersionAsValue()
     {
         // --connection-string --version: --version is the connection string value,
         // not a version flag. Should return RunServer.
@@ -92,7 +92,7 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void Dispatch_HelpAfterConnectionStringValue_ReturnsHelp()
+    public void DispatchHelpAfterConnectionStringValueReturnsHelp()
     {
         // --connection-string x --help: --help comes after the consumed value.
         CliDispatchResult result = CliDispatch.Dispatch(["--connection-string", "x", "--help"]);
@@ -100,7 +100,7 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void UsageText_ContainsUpdateSection()
+    public void UsageTextContainsUpdateSection()
     {
         Assert.Contains("To update", CliDispatch.UsageText);
         Assert.Contains("npm install -g @codegiveness/mssql-mcp@latest", CliDispatch.UsageText);
@@ -108,7 +108,7 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void UsageText_ContainsAllRecognizedFlags()
+    public void UsageTextContainsAllRecognizedFlags()
     {
         Assert.Contains("--version", CliDispatch.UsageText);
         Assert.Contains("--help", CliDispatch.UsageText);
@@ -124,7 +124,7 @@ public class CliDispatchTests
     [Theory]
     [InlineData("--retry-writes")]
     [InlineData("--retry-writes=false")]
-    public void Dispatch_RetryWrites_StartsTheServer(string flag)
+    public void DispatchRetryWritesStartsTheServer(string flag)
     {
         Assert.IsType<CliDispatchResult.RunServer>(CliDispatch.Dispatch([flag]));
         // The bare flag takes no value, so the next token is still checked.
@@ -132,7 +132,7 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void UsageText_ContainsEnvVarHints()
+    public void UsageTextContainsEnvVarHints()
     {
         Assert.Contains(MssqlMcpOptions.EnvConnectionString, CliDispatch.UsageText);
         Assert.Contains(MssqlMcpOptions.EnvAccessMode, CliDispatch.UsageText);
@@ -141,7 +141,7 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void UsageText_ContainsDefaults()
+    public void UsageTextContainsDefaults()
     {
         Assert.Contains("restricted", CliDispatch.UsageText);
         Assert.Contains("30", CliDispatch.UsageText);
@@ -149,13 +149,13 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void Dispatch_NullArgs_ThrowsArgumentNullException()
+    public void DispatchNullArgsThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => CliDispatch.Dispatch(null!));
     }
 
     [Fact]
-    public void Dispatch_BareUnknownArg_ReturnsUnknownArgument()
+    public void DispatchBareUnknownArgReturnsUnknownArgument()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["upgrade"]);
         CliDispatchResult.UnknownArgument unknown = Assert.IsType<CliDispatchResult.UnknownArgument>(result);
@@ -163,7 +163,7 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void Dispatch_UnknownFlag_ReturnsUnknownArgument()
+    public void DispatchUnknownFlagReturnsUnknownArgument()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--bogus"]);
         CliDispatchResult.UnknownArgument unknown = Assert.IsType<CliDispatchResult.UnknownArgument>(result);
@@ -171,42 +171,42 @@ public class CliDispatchTests
     }
 
     [Fact]
-    public void Dispatch_VersionTakesPrecedenceOverUnknownArg()
+    public void DispatchVersionTakesPrecedenceOverUnknownArg()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--version", "upgrade"]);
         Assert.IsType<CliDispatchResult.Version>(result);
     }
 
     [Fact]
-    public void Dispatch_ConnectionStringEqualsUpgrade_ReturnsRunServer()
+    public void DispatchConnectionStringEqualsUpgradeReturnsRunServer()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--connection-string=upgrade"]);
         Assert.IsType<CliDispatchResult.RunServer>(result);
     }
 
     [Fact]
-    public void Dispatch_ConnectionStringNoValue_LastArg_ReturnsRunServer()
+    public void DispatchConnectionStringNoValueLastArgReturnsRunServer()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--connection-string"]);
         Assert.IsType<CliDispatchResult.RunServer>(result);
     }
 
     [Fact]
-    public void Dispatch_HelpTakesPrecedenceOverUnknownArg()
+    public void DispatchHelpTakesPrecedenceOverUnknownArg()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["upgrade", "--help"]);
         Assert.IsType<CliDispatchResult.Help>(result);
     }
 
     [Fact]
-    public void Dispatch_UnknownArgBeforeHelp_HelpStillWins()
+    public void DispatchUnknownArgBeforeHelpHelpStillWins()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--help", "upgrade"]);
         Assert.IsType<CliDispatchResult.Help>(result);
     }
 
     [Fact]
-    public void Dispatch_UnknownFlagEqualsValue_ReportsFlagPartOnly()
+    public void DispatchUnknownFlagEqualsValueReportsFlagPartOnly()
     {
         CliDispatchResult result = CliDispatch.Dispatch(["--bogus=foo"]);
         CliDispatchResult.UnknownArgument unknown = Assert.IsType<CliDispatchResult.UnknownArgument>(result);

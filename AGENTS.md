@@ -46,7 +46,7 @@ If any check fails, the push is blocked. No exceptions.
 |README linter|`dotnet run --project tools/MssqlMcp.RepoTool -- lint-readme-snippets`|All snippets valid + badge URLs well-formed|
 |Version consistency|`dotnet run --project tools/MssqlMcp.RepoTool -- check-version-consistency`|`Version consistency: all stamps match.` exit 0|
 |LSP diagnostics|Run LSP diagnostics on changed files|0 errors|
-|Format check|`dotnet format mssql-mcp.slnx --verify-no-changes --no-restore`|Clean (no changes needed)|
+|Format check|`dotnet format mssql-mcp.slnx --verify-no-changes --severity info --no-restore`|Clean (no changes needed)|
 |MCP stdio smoke test|`dotnet run --project tools/MssqlMcp.RepoTool -- mcp-smoke` (with `.env` loaded)|`[PASS] tools/list: 9 tools found` + `[PASS] list_databases: returned N databases` + `ALL CHECKS PASSED`|
 
 ## MCP stdio smoke test — MANDATORY

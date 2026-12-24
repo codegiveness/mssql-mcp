@@ -5,6 +5,7 @@ namespace MssqlMcp.RepoTool;
 internal static partial class SecurityCommands
 {
     private static readonly string[] FindingMetadata = ["RuleID", "File", "StartLine", "EndLine", "StartColumn", "EndColumn", "Commit", "Fingerprint"];
+    private static readonly string[] ZizmorOptions = ["--offline", "--strict-collection", "--persona=regular", "--format=json", "--color=never"];
 
     internal static JsonArray SanitizeFindings(JsonArray findings)
     {
@@ -64,8 +65,7 @@ internal static partial class SecurityCommands
         File.WriteAllText(Path.Join(reports, "actionlint.json"), actionlint.StandardOutput);
         File.WriteAllText(Path.Join(reports, "actionlint.log"), actionlint.StandardError);
         // Offline JSON analysis retains finding exit codes and needs no fork-PR token.
-        var zizmor = await ScanProcessAsync(Tool("zizmor"),
-            new[] { "--offline", "--strict-collection", "--persona=regular", "--format=json", "--color=never" }.Concat(workflows), root);
+        var zizmor = await ScanProcessAsync(Tool("zizmor"), ZizmorOptions.Concat(workflows), root);
         File.WriteAllText(Path.Join(reports, "zizmor.json"), zizmor.StandardOutput);
         File.WriteAllText(Path.Join(reports, "zizmor.log"), zizmor.StandardError);
         Console.WriteLine(actionlint.StandardOutput);

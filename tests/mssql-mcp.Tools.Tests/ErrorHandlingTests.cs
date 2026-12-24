@@ -2,13 +2,13 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Cross-cutting tests for ADR-0010 error handling: all 6 error classes, transient
@@ -58,7 +58,7 @@ public class ErrorHandlingTests
     [InlineData(49919)]
     [InlineData(49920)]
     [InlineData(11001)]
-    public async Task SqlError_TransientErrorNumber_ReturnsConnectionClass(int transientNumber)
+    public async Task SqlErrorTransientErrorNumberReturnsConnectionClass(int transientNumber)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -80,7 +80,7 @@ public class ErrorHandlingTests
     [InlineData(208)]   // Invalid object name — classic non-transient
     [InlineData(207)]   // Invalid column
     [InlineData(512)]   // Subquery returned more than one value
-    public async Task SqlError_NonTransientErrorNumber_ReturnsSqlClass(int nonTransientNumber)
+    public async Task SqlErrorNonTransientErrorNumberReturnsSqlClass(int nonTransientNumber)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -103,7 +103,7 @@ public class ErrorHandlingTests
     // ---------- Severity-25 surfaced, not fatal ----------
 
     [Fact]
-    public async Task SqlError_Severity25_ReturnsSqlErrorNotFatal()
+    public async Task SqlErrorSeverity25ReturnsSqlErrorNotFatal()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -128,7 +128,7 @@ public class ErrorHandlingTests
     // ---------- INTERNAL never includes stack traces ----------
 
     [Fact]
-    public async Task InternalError_NeverIncludesStackTrace()
+    public async Task InternalErrorNeverIncludesStackTrace()
     {
         InvalidOperationException exWithStack = MakeExceptionWithStack();
         string exMessage = exWithStack.Message;
@@ -178,7 +178,7 @@ public class ErrorHandlingTests
     [InlineData(15)]
     [InlineData(30)]
     [InlineData(60)]
-    public async Task TimeoutError_IncludesTimeoutMs(int timeoutSeconds)
+    public async Task TimeoutErrorIncludesTimeoutMs(int timeoutSeconds)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // Plain OperationCanceledException (NOT client cancellation) → command timeout path.
@@ -200,7 +200,7 @@ public class ErrorHandlingTests
     [Theory]
     [InlineData("DROP TABLE users", "non_select_statement")]
     [InlineData("SELECT * INTO new_tbl FROM sys.objects", "select_into")]
-    public async Task GuardRejection_IncludesRuleField(string sql, string expectedRule)
+    public async Task GuardRejectionIncludesRuleField(string sql, string expectedRule)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         SqlTools tools = CreateSqlTools(executor);
@@ -226,7 +226,7 @@ public class ErrorHandlingTests
     // ---------- CONNECTION includes "Retries exhausted" ----------
 
     [Fact]
-    public async Task ConnectionError_Transient_IncludesRetriesExhaustedMessage()
+    public async Task ConnectionErrorTransientIncludesRetriesExhaustedMessage()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // 40613 = "Cannot open database '...' requested by the login. The database is currently
@@ -247,7 +247,7 @@ public class ErrorHandlingTests
     // ---------- OBJECT_NOT_FOUND shape ----------
 
     [Fact]
-    public async Task ObjectNotFound_IncludesAllLookupFields()
+    public async Task ObjectNotFoundIncludesAllLookupFields()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // get_object_details first runs the lookup query — return zero rows → OBJECT_NOT_FOUND.
@@ -276,7 +276,7 @@ public class ErrorHandlingTests
     [Theory]
     [InlineData(208)]   // SQL class
     [InlineData(40613)] // CONNECTION class
-    public async Task EveryErrorReturn_SetsIsErrorTrue(int sqlErrorNumber)
+    public async Task EveryErrorReturnSetsIsErrorTrue(int sqlErrorNumber)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -291,7 +291,7 @@ public class ErrorHandlingTests
     // ---------- Cross-tool invariant: client cancellation rethrows (not a timeout) ----------
 
     [Fact]
-    public async Task ClientCancellation_Rethrows_NotTimeoutError()
+    public async Task ClientCancellationRethrowsNotTimeoutError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         using CancellationTokenSource cts = new();

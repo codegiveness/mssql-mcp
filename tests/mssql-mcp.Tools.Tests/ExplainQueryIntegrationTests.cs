@@ -3,11 +3,11 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Integration tests for explain_query against a real SQL Server.
@@ -64,8 +64,8 @@ public class ExplainQueryIntegrationTests
         return Assert.IsType<TextContentBlock>(result.Content[0]).Text;
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExplainQuery_QueryStartingWithWith_ReturnsPlan()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExplainQueryQueryStartingWithWithReturnsPlan()
     {
         CallToolResult result = await CreatePlanTools(CreateOptions()).ExplainQuery(
             "WITH o AS (SELECT object_id FROM sys.objects) SELECT object_id FROM o",
@@ -77,8 +77,8 @@ public class ExplainQueryIntegrationTests
         Assert.True(doc.RootElement.GetProperty("estimated_total_cost").GetDouble() > 0);
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExplainQuery_RealDb_ReturnsPlanWithCost()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExplainQueryRealDbReturnsPlanWithCost()
     {
 
 
@@ -99,8 +99,8 @@ public class ExplainQueryIntegrationTests
         Assert.True(ops.GetArrayLength() > 0, "Expected at least one RelOp in the plan.");
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExplainQuery_RealDb_ReportsObjectOfTopOperations()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExplainQueryRealDbReportsObjectOfTopOperations()
     {
         string table = "PlanObject_" + Guid.NewGuid().ToString("N");
         string heap = "PlanHeap_" + Guid.NewGuid().ToString("N");
@@ -134,8 +134,8 @@ public class ExplainQueryIntegrationTests
         }
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExplainQuery_RealDb_XmlFormat_ReturnsRawXml()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExplainQueryRealDbXmlFormatReturnsRawXml()
     {
 
 
@@ -157,8 +157,8 @@ public class ExplainQueryIntegrationTests
     /// This verifies that <c>SET SHOWPLAN_XML OFF</c> in the finally block + the default
     /// <c>Connection Reset=true</c> clears the session-scoped SHOWPLAN_XML setting.
     /// </summary>
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExplainQuery_RealDb_SubsequentExecuteSqlReturnsRows()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExplainQueryRealDbSubsequentExecuteSqlReturnsRows()
     {
 
 

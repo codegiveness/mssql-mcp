@@ -1,4 +1,4 @@
-namespace mssql_mcp.Core.Guard;
+namespace MssqlMcp.Core.Guard;
 
 /// <summary>
 /// Result of Guard validation. On accept, <see cref="WrappedSql"/> is ready to execute

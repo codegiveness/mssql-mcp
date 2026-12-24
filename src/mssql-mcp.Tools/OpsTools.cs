@@ -1,15 +1,16 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Tools.Json;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Tools.Json;
 
-namespace mssql_mcp.Tools;
+namespace MssqlMcp.Tools;
 
 /// <summary>
 /// Operations tools that query <c>sys.dm_*</c> DMVs: <c>analyze_indexes</c>,
@@ -23,9 +24,10 @@ namespace mssql_mcp.Tools;
 /// <item><c>get_top_queries</c> queries server-scoped DMVs (<c>sys.dm_exec_query_stats</c>) —
 /// filter by <c>dbid = DB_ID(@database)</c> instead, do NOT use a DB prefix.</item>
 /// </list>
+/// Internal, because the public MCP parameter name <c>order_by</c> is not a valid public C# name (CA1707).
 /// </remarks>
 [McpServerToolType]
-public sealed class OpsTools
+internal sealed class OpsTools
 {
     private const int IndexResultLimit = 20;
     private const int DefaultQueryLimit = 10;
@@ -40,7 +42,7 @@ public sealed class OpsTools
     private const string MissingIndexDatabaseFilter = "mid.database_id = DB_ID(@database)";
 
     // ---------- analyze_indexes (workload-wide) ----------
-    private const string MissingIndexWorkloadSqlTemplate =
+    private static readonly CompositeFormat MissingIndexWorkloadSqlTemplate = CompositeFormat.Parse(
         """
         SELECT TOP (20)
             mid.statement AS [object],
@@ -57,13 +59,13 @@ public sealed class OpsTools
         JOIN {0}sys.dm_db_missing_index_group_stats migs ON mig.index_group_handle = migs.group_handle
         {1}
         ORDER BY improvement_measure DESC
-        """;
+        """);
 
     // ---------- analyze_indexes (per-query) ----------
     // Per ADR-0016: filter to a plan_handle by joining sys.dm_exec_query_stats + sys.dm_exec_sql_text
     // against the user-supplied query text, then JOIN missing-index DMVs to
     // sys.dm_db_missing_index_group_stats_query on query_plan_hash.
-    private const string MissingIndexPerQuerySqlTemplate =
+    private static readonly CompositeFormat MissingIndexPerQuerySqlTemplate = CompositeFormat.Parse(
         """
         SELECT TOP (20)
             mid.statement AS [object],
@@ -82,10 +84,10 @@ public sealed class OpsTools
         CROSS APPLY sys.dm_exec_sql_text(qs.plan_handle) st
         WHERE CHARINDEX(@query, st.text) > 0 {1}
         ORDER BY improvement_measure DESC
-        """;
+        """);
 
     // ---------- get_top_queries ----------
-    private const string TopQueriesSqlTemplate =
+    private static readonly CompositeFormat TopQueriesSqlTemplate = CompositeFormat.Parse(
         """
         SELECT TOP (@limit)
             SUBSTRING(st.text, (qs.statement_start_offset/2)+1,
@@ -103,26 +105,26 @@ public sealed class OpsTools
         CROSS APPLY sys.dm_exec_sql_text(qs.plan_handle) st
         WHERE st.dbid = {0}
         ORDER BY {1}
-        """;
+        """);
 
     // ---------- analyze_db_health ----------
     // 1. Database size + log size (database-scoped — use QuoteIdentifier prefix).
-    private const string DatabaseSizeSqlTemplate =
+    private static readonly CompositeFormat DatabaseSizeSqlTemplate = CompositeFormat.Parse(
         """
         SELECT SUM(size * CAST(8 AS bigint) / 1024) AS size_mb,
                SUM(CASE WHEN type = 1 THEN size * CAST(8 AS bigint) / 1024 ELSE 0 END) AS log_mb
         FROM {0}sys.database_files
-        """;
+        """);
 
     // 2. VLF count (database-scoped — sys.dm_db_log_info takes a database_id argument).
-    private const string VlfCountSqlTemplate =
+    private static readonly CompositeFormat VlfCountSqlTemplate = CompositeFormat.Parse(
         """
         SELECT COUNT(*) AS vlf_count FROM {0}sys.dm_db_log_info({1})
-        """;
+        """);
 
     // 3. Index fragmentation summary (SAMPLED mode — NOT DETAILED per ADR-0016).
     //    OBJECT_NAME uses database_id arg to resolve names in the target DB (Oracle C1).
-    private const string IndexFragmentationSqlTemplate =
+    private static readonly CompositeFormat IndexFragmentationSqlTemplate = CompositeFormat.Parse(
         """
         SELECT COUNT(*) AS total_indexes,
                SUM(CASE WHEN ips.avg_fragmentation_in_percent > 30 THEN 1 ELSE 0 END) AS fragmented_gt_30pct,
@@ -132,17 +134,17 @@ public sealed class OpsTools
                 WHERE ips.avg_fragmentation_in_percent > 30
                 ORDER BY ips.avg_fragmentation_in_percent DESC) AS worst
         FROM {0}sys.dm_db_index_physical_stats({1}, NULL, NULL, NULL, 'SAMPLED') ips
-        """;
+        """);
 
     // 4. Statistics staleness (database-scoped — uses sys.stats which is DB-scoped).
-    private const string StatsStalenessSqlTemplate =
+    private static readonly CompositeFormat StatsStalenessSqlTemplate = CompositeFormat.Parse(
         """
         SELECT COUNT(*) AS total_stats,
                SUM(CASE WHEN DATEDIFF(day, STATS_DATE(object_id, stats_id), GETDATE()) > 7 THEN 1 ELSE 0 END) AS stale_gt_7d,
                MAX(DATEDIFF(day, STATS_DATE(object_id, stats_id), GETDATE())) AS max_staleness_days
         FROM {0}sys.stats
         WHERE auto_created = 0 OR user_created = 1
-        """;
+        """);
 
     // 5. Active blocking (server-scoped — no DB prefix).
     private const string BlockingSql =
@@ -410,7 +412,7 @@ public sealed class OpsTools
         _ => "critical",
     };
 
-    private static object BuildSizeSummary(List<Dictionary<string, object?>> rows)
+    private static DbHealthSizeSummary BuildSizeSummary(List<Dictionary<string, object?>> rows)
     {
         long sizeMb = 0L;
         long logMb = 0L;
@@ -423,7 +425,7 @@ public sealed class OpsTools
         return new DbHealthSizeSummary { SizeMb = sizeMb, LogMb = logMb };
     }
 
-    private static object BuildVlfSummary(List<Dictionary<string, object?>> rows)
+    private static DbHealthVlfSummary BuildVlfSummary(List<Dictionary<string, object?>> rows)
     {
         int count = 0;
         if (rows.Count > 0)
@@ -433,7 +435,7 @@ public sealed class OpsTools
         return new DbHealthVlfSummary { Count = count, Status = VlfStatus(count) };
     }
 
-    private static object BuildFragmentationSummary(List<Dictionary<string, object?>> rows)
+    private static DbHealthFragmentationSummary BuildFragmentationSummary(List<Dictionary<string, object?>> rows)
     {
         long totalIndexes = 0L;
         long fragmentedGt30 = 0L;
@@ -456,7 +458,7 @@ public sealed class OpsTools
         };
     }
 
-    private static object BuildStatsSummary(List<Dictionary<string, object?>> rows)
+    private static DbHealthStatsSummary BuildStatsSummary(List<Dictionary<string, object?>> rows)
     {
         long totalStats = 0L;
         long staleGt7d = 0L;
@@ -476,7 +478,7 @@ public sealed class OpsTools
         };
     }
 
-    private static object BuildBlockingSummary(List<Dictionary<string, object?>> rows)
+    private static DbHealthBlockingSummary BuildBlockingSummary(List<Dictionary<string, object?>> rows)
     {
         int blockedSessions = 0;
         if (rows.Count > 0)
