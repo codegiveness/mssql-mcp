@@ -1,8 +1,10 @@
+using System.ComponentModel;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using mssql_mcp.Core;
 using mssql_mcp.Core.Guard;
@@ -31,6 +33,9 @@ internal static class ToolErrors
     [
         4060, 40197, 40501, 40613, 41839, 49918, 49919, 49920, 11001,
     ];
+
+    /// <summary>SqlClient's own number for a timeout, of a command or of a connection attempt.</summary>
+    private const int CommandTimeoutNumber = -2;
 
     /// <summary>
     /// Shared JSON serializer options. Does NOT use <see cref="JsonIgnoreCondition.WhenWritingNull"/>
@@ -147,6 +152,90 @@ internal static class ToolErrors
         return Text(JsonSerializer.Serialize(payload, McpJsonContext.Default.PlanTooLargePayload), isError: true);
     }
 
+    // ---------- Exception mapping ----------
+
+    /// <summary>
+    /// True for exceptions a tool must not turn into a result: the client canceled the request,
+    /// or the message is already written for the agent.
+    /// </summary>
+    public static bool Propagates(Exception ex, CancellationToken ct) =>
+        ex is McpException || (ex is OperationCanceledException && ct.IsCancellationRequested);
+
+    /// <summary>Logs <paramref name="ex"/> and maps it to its ADR-0010 error class.</summary>
+    public static CallToolResult FromException(
+        Exception ex, string tool, int timeoutSeconds, ILogger logger, NameSuggestions? names = null)
+    {
+        // The retry provider wraps the failures of all attempts; the last one is the current state.
+        bool retried = ex is AggregateException;
+        SqlException? sql = ex as SqlException
+            ?? (ex as AggregateException)?.InnerExceptions.OfType<SqlException>().LastOrDefault();
+
+        if (ex is OperationCanceledException || (sql is { Number: CommandTimeoutNumber } && !IsUnreachable(sql)))
+        {
+            logger.LogError("[timeout] {Tool} exceeded {Timeout}s command timeout", tool, timeoutSeconds);
+            return Timeout(timeoutSeconds);
+        }
+        if (sql is not null)
+        {
+            logger.LogError("[sql] {Tool} failed: {Message} (code {Number}, severity {Severity})", tool, sql.Message, sql.Number, sql.Class);
+            if (retried)
+            {
+                return ConnectionError($"{sql.Message} Retries exhausted.");
+            }
+            return IsUnreachable(sql) ? ConnectionError(sql.Message) : SqlErrorOrConnection(sql, names);
+        }
+
+        logger.LogError(ex, "[internal] {Tool} unhandled exception: {Type}: {Message}", tool, ex.GetType().Name, ex.Message);
+        return Internal(ex);
+    }
+
+    /// <summary>
+    /// Like <see cref="FromException"/>, for tools that run SQL written by the agent: a wrong
+    /// table or column name gets the real names added.
+    /// </summary>
+    public static async Task<CallToolResult> FromQueryExceptionAsync(
+        Exception ex, string tool, string query, ISqlExecutor executor, int timeoutSeconds, ILogger logger, CancellationToken ct)
+    {
+        NameSuggestions? names = ex is SqlException sql
+            ? await executor.FindNameSuggestionsAsync(sql, query, ct).ConfigureAwait(false)
+            : null;
+        return FromException(ex, tool, timeoutSeconds, logger, names);
+    }
+
+    /// <summary>
+    /// Checks the optional <c>database</c> argument of a tool. Returns the error to send, or
+    /// <see langword="null"/> when the database can be used or none was given.
+    /// </summary>
+    public static async Task<CallToolResult?> CheckDatabaseAsync(
+        ISqlExecutor executor, string? database, string tool, int timeoutSeconds, ILogger logger, CancellationToken ct)
+    {
+        if (database is null)
+        {
+            return null;
+        }
+        if (string.IsNullOrWhiteSpace(database))
+        {
+            throw new McpException("The database name is blank. Give a name, or omit database to use the current one.");
+        }
+
+        try
+        {
+            DatabaseValidationResult validation = await SqlHelpers.ValidateDatabaseAsync(executor, database, ct).ConfigureAwait(false);
+            return validation.Error is null ? null : ConnectionError(validation.Error);
+        }
+        catch (Exception ex) when (!Propagates(ex, ct))
+        {
+            return FromException(ex, tool, timeoutSeconds, logger);
+        }
+    }
+
+    /// <summary>
+    /// True when connecting failed in the network, with the operating system error as inner
+    /// exception. An answer from SQL Server, such as a failed login, has no such error.
+    /// </summary>
+    private static bool IsUnreachable(SqlException ex) =>
+        SqlExecutor.FailedToConnect(ex) && ex.InnerException is Win32Exception;
+
     // ---------- ADR-0010 error classes ----------
 
     /// <summary>
@@ -173,7 +262,7 @@ internal static class ToolErrors
 
     public static CallToolResult Timeout(int timeoutSeconds)
     {
-        int timeoutMs = timeoutSeconds * 1000;
+        long timeoutMs = timeoutSeconds * 1000L;
         TimeoutPayload payload = new()
         {
             Error = "TIMEOUT",

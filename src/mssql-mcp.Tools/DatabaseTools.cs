@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
@@ -176,24 +175,9 @@ public sealed class DatabaseTools
             rows = result.Rows;
             isTruncated = result.IsTruncated;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] list_databases exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] list_databases failed: {Message} (code {Number}, severity {Severity})", ex.Message, ex.Number, ex.Class);
-            return ToolErrors.SqlErrorOrConnection(ex);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[internal] list_databases unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return ToolErrors.FromException(ex, "list_databases", _options.QueryTimeout, _logger);
         }
 
         _logger.LogInformation("[tool] list_databases returned {Count} databases", rows.Count);
@@ -212,24 +196,11 @@ public sealed class DatabaseTools
     {
         _logger.LogInformation("[tool] list_schemas invoked (database={Database})", database ?? "<current>");
 
-        string dbPrefix;
-        if (database is not null)
+        if (await ToolErrors.CheckDatabaseAsync(_executor, database, "list_schemas", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
-            DatabaseValidationResult? validation = await TryValidateDatabaseAsync(database, ct).ConfigureAwait(false);
-            if (validation is null)
-            {
-                return ToolErrors.Timeout(_options.QueryTimeout);
-            }
-            if (validation is { Valid: false, Error: not null })
-            {
-                return ToolErrors.ConnectionError(validation.Error);
-            }
-            dbPrefix = SqlHelpers.QuoteIdentifier(database) + ".";
+            return invalid;
         }
-        else
-        {
-            dbPrefix = string.Empty;
-        }
+        string dbPrefix = database is null ? string.Empty : SqlHelpers.QuoteIdentifier(database) + ".";
 
         string sql = string.IsNullOrEmpty(dbPrefix)
             ? ListSchemasCurrentDbSql
@@ -243,24 +214,9 @@ public sealed class DatabaseTools
             rows = result.Rows;
             isTruncated = result.IsTruncated;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] list_schemas exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] list_schemas failed: {Message} (code {Number})", ex.Message, ex.Number);
-            return ToolErrors.SqlErrorOrConnection(ex);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[internal] list_schemas unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return ToolErrors.FromException(ex, "list_schemas", _options.QueryTimeout, _logger);
         }
 
         _logger.LogInformation("[tool] list_schemas returned {Count} schemas", rows.Count);
@@ -284,24 +240,11 @@ public sealed class DatabaseTools
         _logger.LogInformation("[tool] list_objects invoked (database={Database}, schema={Schema}, type={Type}, limit={Limit})",
             database ?? "<current>", schema ?? "<all>", type ?? "<all>", limit);
 
-        string dbPrefix;
-        if (database is not null)
+        if (await ToolErrors.CheckDatabaseAsync(_executor, database, "list_objects", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
-            DatabaseValidationResult? validation = await TryValidateDatabaseAsync(database, ct).ConfigureAwait(false);
-            if (validation is null)
-            {
-                return ToolErrors.Timeout(_options.QueryTimeout);
-            }
-            if (validation is { Valid: false, Error: not null })
-            {
-                return ToolErrors.ConnectionError(validation.Error);
-            }
-            dbPrefix = SqlHelpers.QuoteIdentifier(database) + ".";
+            return invalid;
         }
-        else
-        {
-            dbPrefix = string.Empty;
-        }
+        string dbPrefix = database is null ? string.Empty : SqlHelpers.QuoteIdentifier(database) + ".";
 
         int clampedLimit = ClampLimit(limit, DefaultObjectLimit, MaxObjectLimit);
         string typeFilter = BuildTypeFilter(type);
@@ -330,24 +273,9 @@ public sealed class DatabaseTools
             rows = result.Rows;
             isTruncated = result.IsTruncated;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] list_objects exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] list_objects failed: {Message} (code {Number})", ex.Message, ex.Number);
-            return ToolErrors.SqlErrorOrConnection(ex);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[internal] list_objects unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return ToolErrors.FromException(ex, "list_objects", _options.QueryTimeout, _logger);
         }
 
         List<object> payload = [with(rows.Count + 1)];
@@ -397,24 +325,11 @@ public sealed class DatabaseTools
             _ => throw new McpException("Unknown section. Use foreign_keys, constraints or definition, or omit it."),
         };
 
-        string dbPrefix;
-        if (database is not null)
+        if (await ToolErrors.CheckDatabaseAsync(_executor, database, "get_object_details", _options.QueryTimeout, _logger, ct).ConfigureAwait(false) is { } invalid)
         {
-            DatabaseValidationResult? validation = await TryValidateDatabaseAsync(database, ct).ConfigureAwait(false);
-            if (validation is null)
-            {
-                return ToolErrors.Timeout(_options.QueryTimeout);
-            }
-            if (validation is { Valid: false, Error: not null })
-            {
-                return ToolErrors.ConnectionError(validation.Error);
-            }
-            dbPrefix = SqlHelpers.QuoteIdentifier(database) + ".";
+            return invalid;
         }
-        else
-        {
-            dbPrefix = string.Empty;
-        }
+        string dbPrefix = database is null ? string.Empty : SqlHelpers.QuoteIdentifier(database) + ".";
 
         string typeFilter = type is null ? string.Empty : BuildTypeFilter(type);
         string lookupSql = string.Format(CultureInfo.InvariantCulture, GetObjectDetailsLookupSqlTemplate, dbPrefix, typeFilter);
@@ -483,44 +398,13 @@ public sealed class DatabaseTools
                 isTruncated |= trg.IsTruncated;
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ToolErrors.Propagates(ex, ct))
         {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogError("[timeout] get_object_details exceeded {Timeout}s command timeout", _options.QueryTimeout);
-            return ToolErrors.Timeout(_options.QueryTimeout);
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError("[sql] get_object_details failed: {Message} (code {Number})", ex.Message, ex.Number);
-            return ToolErrors.SqlErrorOrConnection(ex);
-        }
-        catch (Exception ex) when (ex is not McpException)
-        {
-            _logger.LogError(ex, "[internal] get_object_details unhandled exception: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            return ToolErrors.Internal(ex);
+            return ToolErrors.FromException(ex, "get_object_details", _options.QueryTimeout, _logger);
         }
 
         _logger.LogInformation("[tool] get_object_details returned {Count} detail rows", detailRows.Count);
         return ToolErrors.SuccessWithByteCap(detailRows, _options.MaxResultBytes, _logger, isTruncated);
-    }
-
-    private async Task<DatabaseValidationResult?> TryValidateDatabaseAsync(string database, CancellationToken ct)
-    {
-        try
-        {
-            return await SqlHelpers.ValidateDatabaseAsync(_executor, database, ct).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            return null;
-        }
     }
 
     private static int ClampLimit(int? limit, int defaultLimit, int maxLimit)
