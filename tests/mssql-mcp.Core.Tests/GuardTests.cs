@@ -509,4 +509,218 @@ public class GuardTests
         Assert.True(result.Accepted);
         Assert.Contains(sql, result.WrappedSql, StringComparison.Ordinal);
     }
+
+    // ---- Functions that read or list files of the server ----
+
+    public static TheoryData<string> ServerFileFunctions =>
+    [
+        "dm_os_enumerate_filesystem",
+        "dm_os_file_exists",
+        "fn_dump_dblog",
+        "fn_dump_dblog_xtp",
+        "fn_filelog",
+        "fn_get_audit_file",
+        "fn_get_audit_file_v2",
+        "fn_MSxe_read_event_stream",
+        "fn_trace_gettable",
+        "fn_xe_file_target_read_file",
+    ];
+
+    [Theory]
+    [MemberData(nameof(ServerFileFunctions))]
+    public void Reject_ServerFileFunction_HoweverTheNameIsWritten(string function)
+    {
+        SqlGuard guard = CreateGuard();
+        string[] queries =
+        [
+            $"SELECT * FROM {function}('/etc/passwd', NULL)",
+            $"SELECT * FROM sys.{function}('/etc/passwd', NULL)",
+            $"SELECT * FROM sys . /* x */ {function.ToUpperInvariant()} ('/etc/passwd', DEFAULT) AS f",
+            $"SELECT * FROM [sys].[{function}]('/etc/passwd', NULL)",
+            $"SELECT * FROM master.sys.{function}('/etc/passwd', NULL)",
+            $"SELECT * FROM master..[{function}]('/etc/passwd', NULL)",
+            $"SELECT * FROM ::{function}('/etc/passwd', NULL)",
+            $"SELECT f.* FROM (VALUES ('/etc')) AS p(d) CROSS APPLY sys.{function}(p.d, NULL) AS f",
+            $"WITH c AS (SELECT * FROM sys.{function}('/etc', NULL)) SELECT * FROM c",
+            $"SELECT 1 WHERE EXISTS (SELECT 1 FROM sys.{function}('/etc', NULL))",
+            $"SELECT sys.{function}('/etc/passwd')",
+        ];
+        foreach (string sql in queries)
+        {
+            GuardResult result = guard.Validate(sql);
+            Assert.False(result.Accepted, sql);
+            Assert.Equal("server_file_function", RequireRejection(result).Rule);
+        }
+    }
+
+    [Theory]
+    [InlineData("SELECT * FROM sys.[dm_os_ｆile_exists]('/etc/passwd')")]
+    [InlineData("SELECT * FROM sys.[dm_os_ﬁle_exists]('/etc/passwd')")]
+    [InlineData("SELECT * FROM sys.[dm_os_file_exists ]('/etc/passwd')")]
+    [InlineData("SELECT * FROM [fn_trace_ｇettable]('/etc/passwd', 1)")]
+    public void Reject_ServerFileFunction_InSpellingsThatSqlServerAlsoResolves(string sql) =>
+        Assert.Equal("server_file_function", RequireRejection(CreateGuard().Validate(sql)).Rule);
+
+    [Theory]
+    [InlineData("SELECT * FROM sys.dm_exec_requests")]
+    [InlineData("SELECT physical_name FROM sys.master_files")]
+    [InlineData("SELECT * FROM sys.dm_io_virtual_file_stats(NULL, NULL)")]
+    [InlineData("SELECT COUNT(*) FROM sys.fn_dblog(NULL, NULL)")]
+    [InlineData("SELECT * FROM sys.fn_trace_getinfo(DEFAULT)")]
+    [InlineData("SELECT * FROM dbo.fn_trace_gettable")]
+    [InlineData("SELECT t.dm_os_file_exists, fn_filelog FROM dbo.dm_os_file_exists AS t")]
+    [InlineData("SELECT * FROM dbo.fn_trace_gettable_archive('x')")]
+    [InlineData("SELECT 'sys.fn_trace_gettable(1)' AS [sys.dm_os_file_exists('x')]")]
+    [InlineData("SELECT n.c.value('.', 'int') FROM dbo.t AS fn_filelog CROSS APPLY fn_filelog.doc.nodes('/a') AS n(c)")]
+    public void Accept_NamesThatOnlyResembleServerFileFunctions(string sql) =>
+        Assert.True(CreateGuard().Validate(sql).Accepted);
+
+    // ---- Long chains and nested keywords, which use up the stack ----
+
+    private static string Repeat(string text, int count) => string.Concat(Enumerable.Repeat(text, count));
+
+    /// <summary>One entry for each kind of syntax whose tree gets deeper with every repetition.</summary>
+    private static readonly Dictionary<string, Func<int, string>> ChainShapes = new(StringComparer.Ordinal)
+    {
+        ["plus"] = n => "SELECT 1" + Repeat("+1", n),
+        ["minus"] = n => "SELECT 1" + Repeat("-1", n),
+        ["star"] = n => "SELECT 1" + Repeat("*1", n),
+        ["divide"] = n => "SELECT 1" + Repeat("/1", n),
+        ["modulo"] = n => "SELECT 1" + Repeat("%1", n),
+        ["bit and"] = n => "SELECT 1" + Repeat("&1", n),
+        ["bit or"] = n => "SELECT 1" + Repeat("|1", n),
+        ["bit xor"] = n => "SELECT 1" + Repeat("^1", n),
+        ["shift left"] = n => "SELECT 1" + Repeat("<<1", n),
+        ["shift right"] = n => "SELECT 1" + Repeat(">>1", n),
+        ["concat"] = n => "SELECT 'a'" + Repeat("||'a'", n),
+        ["unary minus"] = n => "SELECT " + Repeat("- ", n) + "1",
+        ["unary plus"] = n => "SELECT " + Repeat("+", n) + "1",
+        ["tilde"] = n => "SELECT " + Repeat("~", n) + "1",
+        ["and"] = n => "SELECT 1 WHERE 1=1" + Repeat(" AND 1=1", n),
+        ["or"] = n => "SELECT 1 WHERE 1=1" + Repeat(" OR 1=1", n),
+        ["distinct"] = n => "SELECT 1 WHERE 1=1" + Repeat(" AND 1 IS DISTINCT FROM 2", n),
+        ["not"] = n => "SELECT 1 WHERE " + Repeat("NOT ", n) + "1=1",
+        ["case else"] = n => "SELECT " + Repeat("CASE WHEN 1=1 THEN 1 ELSE ", n) + "1" + Repeat(" END", n),
+        ["case input"] = n => "SELECT " + Repeat("CASE ", n) + "1" + Repeat(" WHEN 1 THEN 1 END", n),
+        ["time zone"] = n => "SELECT a" + Repeat(" at TIME ZONE 'UTC'", n),
+        ["method"] = n => "SELECT a.b()" + Repeat(" /* x */ .b()", n),
+        ["union"] = n => "SELECT 1, 1" + Repeat(" UNION ALL SELECT 1, 1", n),
+        ["except"] = n => "SELECT 1" + Repeat(" EXCEPT SELECT 1", n),
+        ["intersect"] = n => "SELECT 1" + Repeat(" INTERSECT SELECT 1", n),
+        ["join"] = n => "SELECT 1 FROM t" + Repeat(" JOIN t ON 1=1", n),
+        ["nested join"] = n => "SELECT 1 FROM " + Repeat("t JOIN ", n) + "t" + Repeat(" ON 1=1", n),
+        ["apply"] = n => "SELECT 1 FROM t" + Repeat(" CROSS APPLY f(1, 1)", n),
+        ["outer apply"] = n => "SELECT 1 FROM t" + Repeat(" OUTER APPLY f(1, 1)", n),
+        ["pivot"] = n => "SELECT 1 FROM t" + Repeat(" PIVOT (MAX(a) FOR b IN ([1], [2])) AS p", n),
+        ["unpivot"] = n => "SELECT 1 FROM t" + Repeat(" UNPIVOT (a FOR b IN ([1], [2])) AS p", n),
+        ["odbc join"] = n => "SELECT 1 FROM " + Repeat("{oj ", n) + "t" + Repeat("}", n),
+        ["begin"] = n => Repeat("BEGIN SELECT 1; ", n) + "SELECT 1" + Repeat(" END", n),
+        ["try"] = n => Repeat("BEGIN TRY ", n) + "SELECT 1" + Repeat(" END TRY BEGIN CATCH END CATCH", n),
+        ["if"] = n => Repeat("IF 1=1 ", n) + "SELECT 1",
+        ["else if"] = n => Repeat("IF 1=1 SELECT 1, 1 ELSE ", n) + "SELECT 1",
+        ["while"] = n => Repeat("WHILE 1=1 ", n) + "SELECT 1",
+    };
+
+    public static TheoryData<string> ChainShapeNames => [.. ChainShapes.Keys];
+
+    [Theory]
+    [MemberData(nameof(ChainShapeNames))]
+    public void Reject_ChainBeyondLimit_BeforeParsing(string shape)
+    {
+        string sql = ChainShapes[shape](SqlNestingLimit.MaxChainLength + 1);
+        // Checked first: without this limit, the calls below overflow the stack and end the test process.
+        Assert.NotNull(SqlNestingLimit.FindViolation(sql));
+        Assert.Equal("nesting_too_deep", RequireRejection(CreateGuard().Validate(sql)).Rule);
+        Assert.Empty(StatementClassifier.Classify(sql));
+    }
+
+    /// <summary>Half the limit, because some shapes use two counted keywords in each step.</summary>
+    [Theory]
+    [MemberData(nameof(ChainShapeNames))]
+    public void ChainNearLimit_DoesNotOverflowTheStack(string shape)
+    {
+        string sql = ChainShapes[shape](SqlNestingLimit.MaxChainLength / 2 - 1);
+        Assert.Null(SqlNestingLimit.FindViolation(sql));
+        GuardResult result = CreateGuard().Validate(sql);
+        Assert.NotEqual("nesting_too_deep", result.Rejection?.Rule);
+        _ = StatementClassifier.Classify(sql);
+        _ = StatementNames.FindColumns(sql, _ => true);
+        _ = StatementNames.FindTable(sql, _ => false);
+    }
+
+    [Theory]
+    [InlineData("SELECT 1")]
+    [InlineData("SELECT 1 WHERE 1 IN (2, (SELECT 3")]
+    public void Reject_ChainsAddUpAcrossParentheses(string prefix)
+    {
+        // The tree is as deep as the outer chain plus the inner one, on whichever side the parentheses are.
+        int half = (SqlNestingLimit.MaxChainLength / 2) + 1;
+        Assert.NotNull(SqlNestingLimit.FindViolation($"{prefix}{Repeat("+1", half)}+(1{Repeat("+1", half)})"));
+        Assert.NotNull(SqlNestingLimit.FindViolation($"SELECT (1{Repeat("+1", half)}){Repeat("+1", half)}"));
+    }
+
+    [Theory]
+    [InlineData(AccessMode.Restricted)]
+    [InlineData(AccessMode.Unrestricted)]
+    public void Reject_InputsThatOverflowedTheStack(AccessMode mode)
+    {
+        string[] inputs =
+        [
+            "SELECT 1" + Repeat("+1", 100_000),
+            "SELECT " + Repeat("CASE WHEN 1=1 THEN 1 ELSE ", 8_000) + "1" + Repeat(" END", 8_000),
+        ];
+        foreach (string sql in inputs)
+        {
+            // Checked first: without this limit, the call below overflows the stack and ends the test process.
+            Assert.NotNull(SqlNestingLimit.FindViolation(sql));
+            Assert.Equal("nesting_too_deep", RequireRejection(CreateGuard(mode).Validate(sql)).Rule);
+        }
+    }
+
+    [Fact]
+    public void Accept_LargeRealisticQueries()
+    {
+        SqlGuard guard = CreateGuard();
+        string[] queries =
+        [
+            "SELECT 1 WHERE 1 IN (" + string.Join(", ", Enumerable.Range(1, 20_000)) + ")",
+            "SELECT 1 WHERE 1 IN (" + string.Join(", ", Enumerable.Range(1, 20_000).Select(i => -i)) + ")",
+            "SELECT 1 AS a" + Repeat(" UNION ALL SELECT 2 * 3 + 1", 200),
+            "SELECT 1 WHERE 1 = 1" + Repeat(" AND 1 <> 2", 500),
+            "SELECT 0" + Repeat(", CASE WHEN 1 = 1 THEN 1 + 1 ELSE 2 END", 4_000),
+        ];
+        Assert.All(queries, sql => Assert.True(guard.Validate(sql).Accepted, sql[..60]));
+    }
+
+    [Fact]
+    public void Classify_LargeRealisticScripts()
+    {
+        string rows = string.Join(", ", Enumerable.Range(1, 1_000).Select(i => $"({i}, -{i} * 2 + 1, N'name {i}')"));
+        Assert.Equal("INSERT", Assert.Single(StatementClassifier.Classify($"INSERT INTO dbo.t (a, b, c) VALUES {rows}")).StatementType);
+
+        string updates = Repeat("UPDATE dbo.t SET a = a + 1 WHERE b = 1 AND c = 2 AND d = 3;\n", 5_000);
+        Assert.Equal(5_000, StatementClassifier.Classify(updates).Count);
+
+        string batches = Repeat("IF 1 = 1 BEGIN SELECT 1 END\nGO\n", 6_000);
+        Assert.Equal(6_000, StatementClassifier.Classify(batches).Count);
+    }
+
+    [Fact]
+    public void FuzzCorpus_PassesThroughTheGuardAndClassifier()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "fuzz", "corpus")))
+        {
+            root = root.Parent;
+        }
+        Assert.NotNull(root);
+        string[] files = Directory.GetFiles(Path.Combine(root.FullName, "fuzz", "corpus"));
+        Assert.NotEmpty(files);
+        foreach (string file in files)
+        {
+            string sql = File.ReadAllText(file);
+            Assert.NotEqual("nesting_too_deep", CreateGuard().Validate(sql).Rejection?.Rule);
+            _ = StatementClassifier.Classify(sql);
+        }
+    }
 }

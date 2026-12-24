@@ -38,7 +38,10 @@ internal sealed class StatementNames : TSqlFragmentVisitor
     }
 
     /// <summary>Returns the uses, with a certain table, of every column whose name satisfies <paramref name="isWrong"/>.</summary>
-    public static IReadOnlyList<ColumnUse> FindColumns(string sql, Func<string, bool> isWrong)
+    public static IReadOnlyList<ColumnUse> FindColumns(string sql, Func<string, bool> isWrong) =>
+        SqlNestingLimit.RunWithParserStack(() => CollectColumns(sql, isWrong));
+
+    private static IReadOnlyList<ColumnUse> CollectColumns(string sql, Func<string, bool> isWrong)
     {
         if (Parse(sql) is not { } parsed)
         {
@@ -50,7 +53,10 @@ internal sealed class StatementNames : TSqlFragmentVisitor
     }
 
     /// <summary>Returns the first table reference whose name, as written, satisfies <paramref name="isWrong"/>.</summary>
-    public static TableName? FindTable(string sql, Func<string, bool> isWrong)
+    public static TableName? FindTable(string sql, Func<string, bool> isWrong) =>
+        SqlNestingLimit.RunWithParserStack(() => ResolveTable(sql, isWrong));
+
+    private static TableName? ResolveTable(string sql, Func<string, bool> isWrong)
     {
         if (Parse(sql) is not { } parsed)
         {
