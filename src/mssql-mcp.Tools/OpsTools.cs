@@ -36,6 +36,9 @@ public sealed class OpsTools
     private const int VlfOkThreshold = 50;
     private const int VlfCriticalThreshold = 1000;
 
+    // The missing-index DMVs cover the whole server, also when addressed through a database prefix.
+    private const string MissingIndexDatabaseFilter = "mid.database_id = DB_ID(@database)";
+
     // ---------- analyze_indexes (workload-wide) ----------
     private const string MissingIndexWorkloadSqlTemplate =
         """
@@ -52,6 +55,7 @@ public sealed class OpsTools
         FROM {0}sys.dm_db_missing_index_details mid
         JOIN {0}sys.dm_db_missing_index_groups mig ON mid.index_handle = mig.index_handle
         JOIN {0}sys.dm_db_missing_index_group_stats migs ON mig.index_group_handle = migs.group_handle
+        {1}
         ORDER BY improvement_measure DESC
         """;
 
@@ -76,7 +80,7 @@ public sealed class OpsTools
         JOIN {0}sys.dm_db_missing_index_group_stats_query migsqs ON mig.index_group_handle = migsqs.group_handle
         JOIN sys.dm_exec_query_stats qs ON migsqs.query_plan_hash = qs.query_plan_hash
         CROSS APPLY sys.dm_exec_sql_text(qs.plan_handle) st
-        WHERE st.text LIKE '%' + @query + '%'
+        WHERE CHARINDEX(@query, st.text) > 0 {1}
         ORDER BY improvement_measure DESC
         """;
 
@@ -105,8 +109,8 @@ public sealed class OpsTools
     // 1. Database size + log size (database-scoped — use QuoteIdentifier prefix).
     private const string DatabaseSizeSqlTemplate =
         """
-        SELECT SUM(size * 8 / 1024) AS size_mb,
-               SUM(CASE WHEN type = 1 THEN size * 8 / 1024 ELSE 0 END) AS log_mb
+        SELECT SUM(size * CAST(8 AS bigint) / 1024) AS size_mb,
+               SUM(CASE WHEN type = 1 THEN size * CAST(8 AS bigint) / 1024 ELSE 0 END) AS log_mb
         FROM {0}sys.database_files
         """;
 
@@ -185,14 +189,20 @@ public sealed class OpsTools
 
         string sql;
         Dictionary<string, object> parameters = [];
+        if (database is not null)
+        {
+            parameters["database"] = database;
+        }
         if (!string.IsNullOrWhiteSpace(query))
         {
-            sql = string.Format(CultureInfo.InvariantCulture, MissingIndexPerQuerySqlTemplate, dbPrefix);
+            sql = string.Format(CultureInfo.InvariantCulture, MissingIndexPerQuerySqlTemplate, dbPrefix,
+                database is null ? string.Empty : "AND " + MissingIndexDatabaseFilter);
             parameters["query"] = query;
         }
         else
         {
-            sql = string.Format(CultureInfo.InvariantCulture, MissingIndexWorkloadSqlTemplate, dbPrefix);
+            sql = string.Format(CultureInfo.InvariantCulture, MissingIndexWorkloadSqlTemplate, dbPrefix,
+                database is null ? string.Empty : "WHERE " + MissingIndexDatabaseFilter);
         }
 
         List<Dictionary<string, object?>> rows;
