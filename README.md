@@ -893,11 +893,14 @@ Unit tests exclude the opt-in SQL integration cases. Load `.env` before local te
 
 ```bash
 # Start an isolated SQL Server container
-docker run -e "ACCEPT_EULA=1" -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" \
+docker run -e "ACCEPT_EULA=1" -e 'MSSQL_SA_PASSWORD=YourStrong!Passw0rd' \
   -p 1433:1433 --name mssql-test -d mcr.microsoft.com/mssql/server:2022-latest
 
+# Wait about 30 seconds for the server, then create a user database
+docker exec mssql-test /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd' -C -b -Q 'CREATE DATABASE McpTest;'
+
 # Run integration tests
-INTEGRATION=true MSSQL_CONNECTION_STRING="Server=localhost;User Id=sa;Password=YourStrong!Passw0rd;Encrypt=True;TrustServerCertificate=True;" dotnet test --solution mssql-mcp.slnx
+INTEGRATION=true MSSQL_CONNECTION_STRING='Server=localhost;Database=McpTest;User Id=sa;Password=YourStrong!Passw0rd;Encrypt=True;TrustServerCertificate=True;' dotnet test --solution mssql-mcp.slnx
 ```
 
 Integration tests are tagged `[Trait("Category", "Integration")]` and skipped by default.
