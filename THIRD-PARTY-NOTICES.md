@@ -99,7 +99,7 @@ in `Directory.Packages.props` (or, for the .NET runtime, the matching release ta
 |---|---|---|
 | `DotNet.txt` | .NET runtime and the `Microsoft.Extensions.*` packages (MIT) | https://github.com/dotnet/runtime/blob/v11.0.1/LICENSE.TXT |
 | `DotNet-ThirdParty.txt` | Notices for third-party code inside the .NET runtime libraries | https://github.com/dotnet/runtime/blob/v11.0.1/THIRD-PARTY-NOTICES.TXT |
-| `ModelContextProtocol.txt` | ModelContextProtocol C# SDK 2.4.1 (MIT to Apache-2.0 transition notice, then the Apache-2.0 text) | https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.1/LICENSE |
+| `ModelContextProtocol.txt` | ModelContextProtocol C# SDK 2.5.0 (MIT to Apache-2.0 transition notice, then the Apache-2.0 text) | https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.5.0/LICENSE |
 | `Microsoft.Data.SqlClient.txt` | Microsoft.Data.SqlClient 7.1.2 (MIT) | https://github.com/dotnet/SqlClient/blob/v7.1.2/LICENSE |
 | `Microsoft.SqlServer.TransactSql.ScriptDom.txt` | Microsoft.SqlServer.TransactSql.ScriptDom (MIT); the pinned package's source commit is not published as a tag, so the text is the repository's current `LICENSE` | https://github.com/microsoft/SqlScriptDOM/blob/main/LICENSE |
 

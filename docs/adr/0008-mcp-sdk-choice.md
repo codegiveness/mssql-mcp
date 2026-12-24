@@ -24,3 +24,7 @@ The pinned SDK is now `ModelContextProtocol` 2.2.0. The original rejection appli
 ## 2026-11-19 amendment
 
 The repository moved to .NET 11 and the pinned SDK is now `ModelContextProtocol` 2.4.0, with `Microsoft.Extensions.Hosting` 11.0.0. The .NET 10 statements above describe the original decision. The stdio server APIs used here are unchanged.
+
+## 2026-12-24 amendment
+
+The pinned SDK is now `ModelContextProtocol` 2.5.0, the first version with a `net11.0` target. Its breaking changes concern .NET 8, .NET 9 and client APIs that this server does not use. `McpContractTests` shows that the instructions and tool definitions did not change.
