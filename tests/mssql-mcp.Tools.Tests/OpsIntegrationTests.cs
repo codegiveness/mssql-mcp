@@ -3,10 +3,10 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Integration tests for analyze_indexes, get_top_queries, and analyze_db_health against
@@ -49,8 +49,8 @@ public class OpsIntegrationTests
         return Assert.IsType<TextContentBlock>(result.Content[0]).Text;
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task AnalyzeIndexes_RealDb_ReturnsIndexesOrEmpty()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task AnalyzeIndexesRealDbReturnsIndexesOrEmpty()
     {
 
 
@@ -100,8 +100,8 @@ public class OpsIntegrationTests
         return objects;
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task AnalyzeIndexes_RealDb_MatchesQueryTextLiterally()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task AnalyzeIndexesRealDbMatchesQueryTextLiterally()
     {
         string table = "Literal_" + Guid.NewGuid().ToString("N");
         await using SqlConnection connection = new(ConnectionString);
@@ -124,11 +124,12 @@ public class OpsIntegrationTests
         }
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task AnalyzeIndexes_RealDb_WithDatabase_ReturnsOnlyThatDatabase()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task AnalyzeIndexesRealDbWithDatabaseReturnsOnlyThatDatabase()
     {
         string first = "IndexScopeA_" + Guid.NewGuid().ToString("N");
         string second = "IndexScopeB_" + Guid.NewGuid().ToString("N");
+        string[] databases = [first, second];
         string table = "Scoped_" + Guid.NewGuid().ToString("N");
         string query = MissingIndexQuery(table);
         await using SqlConnection connection = new(ConnectionString);
@@ -136,7 +137,7 @@ public class OpsIntegrationTests
         string original = connection.Database;
         try
         {
-            foreach (string database in (string[])[first, second])
+            foreach (string database in databases)
             {
                 await ExecuteAsync(connection, $"CREATE DATABASE [{database}];");
                 await connection.ChangeDatabaseAsync(database, TestContext.Current.CancellationToken);
@@ -161,7 +162,7 @@ public class OpsIntegrationTests
         finally
         {
             await connection.ChangeDatabaseAsync(original, CancellationToken.None);
-            foreach (string database in (string[])[first, second])
+            foreach (string database in databases)
             {
                 await ExecuteAsync(connection, $"""
                     IF DB_ID(N'{database}') IS NOT NULL
@@ -174,8 +175,8 @@ public class OpsIntegrationTests
         }
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task GetTopQueries_RealDb_ReturnsQueries()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task GetTopQueriesRealDbReturnsQueries()
     {
 
 
@@ -190,8 +191,8 @@ public class OpsIntegrationTests
         // May be empty if there's no workload — but must be an array, not an error.
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task AnalyzeDbHealth_RealDb_ReturnsFiveChecks()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task AnalyzeDbHealthRealDbReturnsFiveChecks()
     {
 
 

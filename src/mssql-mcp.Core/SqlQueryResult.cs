@@ -1,4 +1,4 @@
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>Retained rows of the first result set and whether the reader stopped before retaining a further row.</summary>
 public sealed record SqlQueryResult(List<Dictionary<string, object?>> Rows, bool IsTruncated)

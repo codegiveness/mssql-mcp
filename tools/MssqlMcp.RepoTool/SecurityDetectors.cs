@@ -89,12 +89,12 @@ internal static partial class SecurityCommands
             if (failed || findings.Count != 0)
                 throw new SecurityPolicyException("Negative fixtures or ignored .env were incorrectly detected");
         }
-        await VerifyEndpointDetectorsAsync(root, reports);
+        await VerifyEndpointDetectorsAsync();
         Console.WriteLine("Detector verification passed: provider/SQL positives, deleted history, redaction, scoped exceptions, negatives and ignored .env; endpoint positives, deleted history, allowlist override and negatives");
         return false;
     }
 
-    private static async Task VerifyEndpointDetectorsAsync(string root, string reports)
+    private static async Task VerifyEndpointDetectorsAsync()
     {
         // Fragments keep this verifier itself clean for `security-scan endpoints`.
         var exfilHost = "webhook" + ".site";

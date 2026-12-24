@@ -5,12 +5,12 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
-using mssql_mcp.Tests;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
+using MssqlMcp.Tests;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 [Trait("Category", "Integration")]
 public class ResultBudgetIntegrationTests
@@ -38,7 +38,7 @@ public class ResultBudgetIntegrationTests
     [Theory(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(IntegrationEnvironment.Enabled), SkipType = typeof(IntegrationEnvironment))]
     [InlineData("CAST(NULL AS nvarchar(1))", 12L)]
     [InlineData("CAST('' AS nvarchar(1))", 10L)]
-    public async Task NullAndEmptyRows_StopAtBoundary_ZeroDisables(string expression, long boundary)
+    public async Task NullAndEmptyRowsStopAtBoundaryZeroDisables(string expression, long boundary)
     {
         SqlExecutor executor = CreateExecutor(out _);
         CancellationToken ct = TestContext.Current.CancellationToken;
@@ -59,7 +59,7 @@ public class ResultBudgetIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(IntegrationEnvironment.Enabled), SkipType = typeof(IntegrationEnvironment))]
-    public async Task LongKeysEscapesAndUnicode_AreIncludedInReaderBudget()
+    public async Task LongKeysEscapesAndUnicodeAreIncludedInReaderBudget()
     {
         SqlExecutor executor = CreateExecutor(out _);
         const string key = "a_long_column_name_012345678901234567890123456789_\"\\_漢😀";
@@ -80,7 +80,7 @@ public class ResultBudgetIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(IntegrationEnvironment.Enabled), SkipType = typeof(IntegrationEnvironment))]
-    public async Task ExecuteSql_ConservativeEarlyStop_ReportsNoticeWhenTransportDataFits()
+    public async Task ExecuteSqlConservativeEarlyStopReportsNoticeWhenTransportDataFits()
     {
         SqlExecutor executor = CreateExecutor(out MssqlMcpOptions options);
         options.MaxResultBytes = 37;
@@ -97,7 +97,7 @@ public class ResultBudgetIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(IntegrationEnvironment.Enabled), SkipType = typeof(IntegrationEnvironment))]
-    public async Task RawXml_ExactBoundaryAndRefusal_LeaveSessionUsable()
+    public async Task RawXmlExactBoundaryAndRefusalLeaveSessionUsable()
     {
         SqlExecutor executor = CreateExecutor(out _);
         CancellationToken ct = TestContext.Current.CancellationToken;
@@ -117,7 +117,7 @@ public class ResultBudgetIntegrationTests
     }
 
     [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(IntegrationEnvironment.Enabled), SkipType = typeof(IntegrationEnvironment))]
-    public async Task ExplainQuery_RawRefusal_SummaryUnaffected_DisabledRawReturnsWholeXml()
+    public async Task ExplainQueryRawRefusalSummaryUnaffectedDisabledRawReturnsWholeXml()
     {
         SqlExecutor executor = CreateExecutor(out MssqlMcpOptions options);
         options.MaxResultBytes = 1;

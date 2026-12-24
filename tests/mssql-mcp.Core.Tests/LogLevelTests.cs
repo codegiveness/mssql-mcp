@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for <see cref="LogLevelParser"/> — verifies the string→<see cref="LogLevel"/> mapping
@@ -16,13 +16,13 @@ public class LogLevelTests
     [InlineData("warning", LogLevel.Warning)]
     [InlineData("error", LogLevel.Error)]
     [InlineData("critical", LogLevel.Critical)]
-    public void ParseLogLevel_ValidLevels(string input, LogLevel expected)
+    public void ParseLogLevelValidLevels(string input, LogLevel expected)
     {
         Assert.Equal(expected, LogLevelParser.Parse(input));
     }
 
     [Fact]
-    public void ParseLogLevel_InvalidValue_Throws()
+    public void ParseLogLevelInvalidValueThrows()
     {
         var ex = Assert.Throws<InvalidOperationException>(() => LogLevelParser.Parse("verbose"));
         Assert.Contains("[startup]", ex.Message);
@@ -39,13 +39,13 @@ public class LogLevelTests
     [InlineData("Error", LogLevel.Error)]
     [InlineData("Debug", LogLevel.Debug)]
     [InlineData("Critical", LogLevel.Critical)]
-    public void ParseLogLevel_CaseInsensitive(string input, LogLevel expected)
+    public void ParseLogLevelCaseInsensitive(string input, LogLevel expected)
     {
         Assert.Equal(expected, LogLevelParser.Parse(input));
     }
 
     [Fact]
-    public void ParseLogLevel_EmptyValue_Throws()
+    public void ParseLogLevelEmptyValueThrows()
     {
         Assert.Throws<InvalidOperationException>(() => LogLevelParser.Parse(string.Empty));
     }
@@ -53,7 +53,7 @@ public class LogLevelTests
     [Theory]
     [InlineData("info ")]
     [InlineData("info.")]
-    public void ParseLogLevel_TrailingWhitespaceOrDot_Throws(string input)
+    public void ParseLogLevelTrailingWhitespaceOrDotThrows(string input)
     {
         // Whitespace is not trimmed — strict match keeps the contract simple and predictable.
         // (Whitespace in env vars is the user's mistake, surfaced as a [startup] error per ADR-0015.)

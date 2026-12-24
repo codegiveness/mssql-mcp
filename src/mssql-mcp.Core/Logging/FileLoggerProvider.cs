@@ -1,7 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Logging;
 
-namespace mssql_mcp.Core.Logging;
+namespace MssqlMcp.Core.Logging;
 
 /// <summary>
 /// File sink for <see cref="MssqlMcpOptions.LogFile"/> per ADR-0011, with size-based

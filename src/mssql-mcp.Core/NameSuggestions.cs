@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Data.SqlClient;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>Real names to add to a wrong-name SQL error. Identifiers only, never data. At most one property is set.</summary>
 public sealed record NameSuggestions(AvailableColumns? AvailableColumns, SimilarRelations? SimilarRelations);

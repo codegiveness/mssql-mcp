@@ -4,10 +4,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>list_objects search and get_object_details sections against a real SQL Server.</summary>
 [Trait("Category", "Integration")]
@@ -22,8 +22,8 @@ public class ObjectSectionIntegrationTests
     private string View => $"sec_{_id}_view";
     private string Hidden => $"sec_{_id}_hidden";
 
-    [Fact(Skip = SkipReason, SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task SearchAndSections_ReturnTheObjects()
+    [Fact(Skip = SkipReason, SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task SearchAndSectionsReturnTheObjects()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         await using SqlConnection connection = new(ConnectionString);
@@ -86,8 +86,8 @@ public class ObjectSectionIntegrationTests
         }
     }
 
-    [Fact(Skip = SkipReason, SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task SchemaThatExistsOnlyInAnotherDatabase_IsResolvedThere()
+    [Fact(Skip = SkipReason, SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task SchemaThatExistsOnlyInAnotherDatabaseIsResolvedThere()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         string database = $"mssql_mcp_sec_{_id}";

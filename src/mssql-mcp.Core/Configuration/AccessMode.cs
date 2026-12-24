@@ -1,4 +1,4 @@
-namespace mssql_mcp.Core.Configuration;
+namespace MssqlMcp.Core.Configuration;
 
 /// <summary>
 /// Server safety posture selected at startup.

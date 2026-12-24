@@ -1,16 +1,17 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Tools.Json;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Tools.Json;
 
-namespace mssql_mcp.Tools;
+namespace MssqlMcp.Tools;
 
 /// <summary>
 /// Discovery tools that enumerate SQL Server metadata (databases, schemas, objects).
@@ -33,59 +34,59 @@ public sealed class DatabaseTools
         """;
 
     // SCHEMA_ID() and SCHEMA_NAME() read the current database, so cross-database queries must join sys.schemas.
-    private const string ListObjectsSqlTemplate =
+    private static readonly CompositeFormat ListObjectsSqlTemplate = CompositeFormat.Parse(
         """
         SELECT TOP (@limit) o.name, s.name AS [schema], o.type_desc AS [type]
         FROM {0}sys.objects o
         JOIN {0}sys.schemas s ON s.schema_id = o.schema_id
         WHERE o.is_ms_shipped=0{1}{2}{3}
         ORDER BY s.name, o.name
-        """;
+        """);
 
-    private const string GetObjectDetailsLookupSqlTemplate =
+    private static readonly CompositeFormat GetObjectDetailsLookupSqlTemplate = CompositeFormat.Parse(
         """
         SELECT o.type, o.object_id
         FROM {0}sys.objects o
         JOIN {0}sys.schemas s ON s.schema_id = o.schema_id
         WHERE s.name=@schema AND o.name=@name{1}
-        """;
+        """);
 
-    private const string ColumnsSqlTemplate =
+    private static readonly CompositeFormat ColumnsSqlTemplate = CompositeFormat.Parse(
         """
         SELECT c.name, t.name AS system_type_name, c.max_length, c.precision, c.scale, c.is_nullable, c.is_identity, c.column_id AS ordinal_position
         FROM {0}sys.columns c
         JOIN {0}sys.types t ON c.user_type_id = t.user_type_id
         WHERE c.object_id = @objectId
         ORDER BY c.column_id
-        """;
+        """);
 
-    private const string ParametersSqlTemplate =
+    private static readonly CompositeFormat ParametersSqlTemplate = CompositeFormat.Parse(
         """
         SELECT p.name, t.name AS system_type_name, p.max_length, p.precision, p.scale, p.is_output, p.parameter_id, p.default_value
         FROM {0}sys.parameters p
         JOIN {0}sys.types t ON p.user_type_id = t.user_type_id
         WHERE p.object_id = @objectId
         ORDER BY p.parameter_id
-        """;
+        """);
 
-    private const string IndexesSqlTemplate =
+    private static readonly CompositeFormat IndexesSqlTemplate = CompositeFormat.Parse(
         """
         SELECT name, type_desc, is_unique, is_primary_key
         FROM {0}sys.indexes
         WHERE object_id = @objectId
         ORDER BY index_id
-        """;
+        """);
 
-    private const string TriggersSqlTemplate =
+    private static readonly CompositeFormat TriggersSqlTemplate = CompositeFormat.Parse(
         """
         SELECT name, type_desc
         FROM {0}sys.triggers
         WHERE parent_id = @objectId
         ORDER BY name
-        """;
+        """);
 
     // One row per key column, CHECK or DEFAULT constraint. Foreign keys have their own section.
-    private const string ConstraintsSqlTemplate =
+    private static readonly CompositeFormat ConstraintsSqlTemplate = CompositeFormat.Parse(
         """
         SELECT x.name, x.type, x.[column], x.ordinal, x.definition, x.is_disabled
         FROM (
@@ -108,10 +109,10 @@ public sealed class DatabaseTools
             WHERE d.parent_object_id = @objectId
         ) x
         ORDER BY CASE x.type WHEN 'PRIMARY_KEY' THEN 0 WHEN 'UNIQUE' THEN 1 WHEN 'CHECK' THEN 2 ELSE 3 END, x.name, x.ordinal
-        """;
+        """);
 
     // One row per column pair. A self-reference is outgoing only.
-    private const string ForeignKeysSqlTemplate =
+    private static readonly CompositeFormat ForeignKeysSqlTemplate = CompositeFormat.Parse(
         """
         SELECT fk.name, CASE WHEN fk.parent_object_id = @objectId THEN 'outgoing' ELSE 'incoming' END AS direction,
             fkc.constraint_column_id AS ordinal,
@@ -129,17 +130,17 @@ public sealed class DatabaseTools
         JOIN {0}sys.columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
         WHERE fk.parent_object_id = @objectId OR fk.referenced_object_id = @objectId
         ORDER BY direction DESC, ps.name, pt.name, fk.name, fkc.constraint_column_id
-        """;
+        """);
 
     // SQL Server returns NULL both for an encrypted module and without VIEW DEFINITION; the two are not distinguished.
-    private const string DefinitionSqlTemplate =
+    private static readonly CompositeFormat DefinitionSqlTemplate = CompositeFormat.Parse(
         """
         SELECT m.definition,
             CASE WHEN m.definition IS NULL THEN 'Not available: the module is encrypted, is a CLR module, or the login lacks VIEW DEFINITION.' END AS note
         FROM {0}sys.objects o
         LEFT JOIN {0}sys.sql_modules m ON m.object_id = o.object_id
         WHERE o.object_id = @objectId
-        """;
+        """);
 
     private const int DefaultObjectLimit = 1000;
     private const int MaxObjectLimit = 5000;
@@ -313,7 +314,7 @@ public sealed class DatabaseTools
     {
         _logger.GetObjectDetailsInvoked(database ?? "<current>", schema, name, type ?? "<auto>", section ?? "<default>");
 
-        string? sectionTemplate = section?.ToUpperInvariant() switch
+        CompositeFormat? sectionTemplate = section?.ToUpperInvariant() switch
         {
             null => null,
             "FOREIGN_KEYS" => ForeignKeysSqlTemplate,

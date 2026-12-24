@@ -7,11 +7,11 @@ using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Speaks MCP to the real server definition over an in-memory transport and compares what a client
@@ -30,7 +30,7 @@ public class McpContractTests
     [Theory]
     [InlineData(AccessMode.Restricted, "restricted.json")]
     [InlineData(AccessMode.Unrestricted, "unrestricted.json")]
-    public async Task ServerDefinition_MatchesTheRecordedContract(AccessMode mode, string file)
+    public async Task ServerDefinitionMatchesTheRecordedContract(AccessMode mode, string file)
     {
         await using Session session = await Session.StartAsync(mode, Substitute.For<ISqlExecutor>());
 
@@ -52,7 +52,7 @@ public class McpContractTests
     }
 
     [Fact]
-    public async Task RestrictedServer_RejectsWriteWithoutReachingTheDatabase()
+    public async Task RestrictedServerRejectsWriteWithoutReachingTheDatabase()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         await using Session session = await Session.StartAsync(AccessMode.Restricted, executor);

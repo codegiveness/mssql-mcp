@@ -4,7 +4,7 @@ using System.Text;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.SqlTypes;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Coerces SQL Server provider-specific values (SqlInt64, SqlDecimal, SqlBinary, etc.)
@@ -100,7 +100,8 @@ public static class TypeCoercion
                 text.Append(',');
             }
             values[i].TryFormat(number, out int length, "e7", CultureInfo.InvariantCulture);
-            if (float.Parse(number[..length], CultureInfo.InvariantCulture) != values[i])
+            float parsed = float.Parse(number[..length], CultureInfo.InvariantCulture);
+            if (BitConverter.SingleToInt32Bits(parsed) != BitConverter.SingleToInt32Bits(values[i]))
             {
                 values[i].TryFormat(number, out length, "e8", CultureInfo.InvariantCulture);
             }

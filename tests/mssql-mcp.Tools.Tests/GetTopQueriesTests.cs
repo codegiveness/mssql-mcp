@@ -2,12 +2,12 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the get_top_queries tool (ADR-0016 Ops schema, ADR-0009 return shape).
@@ -76,7 +76,7 @@ public class GetTopQueriesTests
     }
 
     [Fact]
-    public async Task GetTopQueries_LimitClampedToMin1()
+    public async Task GetTopQueriesLimitClampedToMin1()
     {
         Dictionary<string, object>? capturedParams = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -90,7 +90,7 @@ public class GetTopQueriesTests
     }
 
     [Fact]
-    public async Task GetTopQueries_LimitMax100()
+    public async Task GetTopQueriesLimitMax100()
     {
         Dictionary<string, object>? capturedParams = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -104,7 +104,7 @@ public class GetTopQueriesTests
     }
 
     [Fact]
-    public async Task GetTopQueries_QueryTextTruncatedTo500Chars()
+    public async Task GetTopQueriesQueryTextTruncatedTo500Chars()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(LongQueryRows(), false));
@@ -122,7 +122,7 @@ public class GetTopQueriesTests
     }
 
     [Fact]
-    public async Task GetTopQueries_SqlException_ReturnsSqlError()
+    public async Task GetTopQueriesSqlExceptionReturnsSqlError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -139,7 +139,7 @@ public class GetTopQueriesTests
     }
 
     [Fact]
-    public async Task GetTopQueries_EmptyDmv_ReturnsEmptyArray()
+    public async Task GetTopQueriesEmptyDmvReturnsEmptyArray()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));

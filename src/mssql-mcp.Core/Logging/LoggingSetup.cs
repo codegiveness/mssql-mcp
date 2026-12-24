@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 
-namespace mssql_mcp.Core.Logging;
+namespace MssqlMcp.Core.Logging;
 
 /// <summary>
 /// Wires up the mssql-mcp logging pipeline: stderr console sink (always), optional file sink

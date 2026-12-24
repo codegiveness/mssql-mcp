@@ -1,8 +1,8 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Default <see cref="ISqlExecutor"/> using Microsoft.Data.SqlClient.
@@ -185,16 +185,8 @@ public sealed class SqlExecutor : ISqlExecutor
 
     private static List<string> FindRepeated(string[] columnNames)
     {
-        List<string> repeated = [];
         HashSet<string> seen = [with(capacity: columnNames.Length)];
-        foreach (string name in columnNames)
-        {
-            if (!seen.Add(name) && !repeated.Contains(name))
-            {
-                repeated.Add(name);
-            }
-        }
-        return repeated;
+        return [.. columnNames.Where(name => !seen.Add(name)).Distinct()];
     }
 
     /// <summary>

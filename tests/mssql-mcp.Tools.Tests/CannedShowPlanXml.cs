@@ -1,4 +1,4 @@
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Canned SHOWPLAN_XML strings used by <see cref="ExplainQueryTests"/>. Modeled on real

@@ -1,8 +1,7 @@
-using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 
-namespace mssql_mcp.Core;
+namespace MssqlMcp.Core;
 
 /// <summary>
 /// Bounds the work ScriptDom's full parse can do, before it runs. The parser backtracks on
@@ -80,28 +79,15 @@ public static class SqlNestingLimit
     /// </summary>
     internal static T RunWithParserStack<T>(Func<T> work)
     {
-        T result = default!;
-        ExceptionDispatchInfo? failure = null;
-        Thread thread = new(
-            () =>
-            {
-                try
-                {
-                    result = work();
-                }
-                catch (Exception ex)
-                {
-                    failure = ExceptionDispatchInfo.Capture(ex);
-                }
-            },
-            ParserStackBytes)
+        // The task carries the result or the original exception to the calling thread.
+        using Task<T> task = new(work);
+        Thread thread = new(() => task.RunSynchronously(TaskScheduler.Default), ParserStackBytes)
         {
             IsBackground = true,
         };
         thread.Start();
         thread.Join();
-        failure?.Throw();
-        return result;
+        return task.GetAwaiter().GetResult();
     }
 
     private static (int MaxDepth, double Cost, int Chain) Scan(string sql)

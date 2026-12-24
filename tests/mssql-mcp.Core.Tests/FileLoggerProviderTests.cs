@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for <see cref="FileLoggerProvider"/> size-based rotation per ADR-0030.
@@ -57,7 +57,7 @@ public class FileLoggerProviderTests
     }
 
     [Fact]
-    public void LoggingContainer_DisposalReleasesFileForNextHost()
+    public void LoggingContainerDisposalReleasesFileForNextHost()
     {
         string dir = NewTempDir();
         try
@@ -83,7 +83,7 @@ public class FileLoggerProviderTests
     }
 
     [Fact]
-    public void UnderThreshold_NoRotation_ActiveFileHasAllLines_NoArchives()
+    public void UnderThresholdNoRotationActiveFileHasAllLinesNoArchives()
     {
         string dir = NewTempDir();
         try
@@ -103,7 +103,7 @@ public class FileLoggerProviderTests
     }
 
     [Fact]
-    public void AtThreshold_Rotates_ActiveIsFresh_ArchiveHasOldLines()
+    public void AtThresholdRotatesActiveIsFreshArchiveHasOldLines()
     {
         // Two ~85-byte lines cross a 100-byte threshold after the second write, producing
         // exactly one rotation: the two old lines move to .1, the active file is fresh.
@@ -126,7 +126,7 @@ public class FileLoggerProviderTests
     }
 
     [Fact]
-    public void MultipleRotations_RollCountRespected_OldestDeleted()
+    public void MultipleRotationsRollCountRespectedOldestDeleted()
     {
         string dir = NewTempDir();
         try
@@ -144,7 +144,7 @@ public class FileLoggerProviderTests
     }
 
     [Fact]
-    public void MaxBytesZero_DisablesRotation_FileGrowsUnbounded()
+    public void MaxBytesZeroDisablesRotationFileGrowsUnbounded()
     {
         string dir = NewTempDir();
         try
@@ -163,7 +163,7 @@ public class FileLoggerProviderTests
     }
 
     [Fact]
-    public void PasswordObfuscation_AppliesToArchiveAfterRotation()
+    public void PasswordObfuscationAppliesToArchiveAfterRotation()
     {
         // One password-bearing line (~98 bytes) crosses a 50-byte threshold immediately,
         // triggering exactly one rotation: the obfuscated password lands in .1, the
@@ -193,7 +193,7 @@ public class FileLoggerProviderTests
     }
 
     [Fact]
-    public void MaxRollsZero_WithNonZeroMaxBytes_NoRotation()
+    public void MaxRollsZeroWithNonZeroMaxBytesNoRotation()
     {
         // maxRolls=0 disables rotation: no archived files to retain, so the active file
         // is never renamed — matches the disabled contract (ADR-0030 ties rotation to
@@ -217,7 +217,7 @@ public class FileLoggerProviderTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LinkedParent_RejectsBeforeDestinationFileCreation(bool targetExists)
+    public void LinkedParentRejectsBeforeDestinationFileCreation(bool targetExists)
     {
         string dir = NewTempDir();
         try
@@ -244,7 +244,7 @@ public class FileLoggerProviderTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FinalLink_RejectsExistingAndDanglingTargets(bool targetExists)
+    public void FinalLinkRejectsExistingAndDanglingTargets(bool targetExists)
     {
         string dir = NewTempDir();
         try
@@ -279,7 +279,7 @@ public class FileLoggerProviderTests
     [InlineData(2, true)]
     [InlineData(3, false)]
     [InlineData(3, true)]
-    public void Rotation_RejectsLinkedArchiveBeforeMutatingChain(int linkedRoll, bool targetExists)
+    public void RotationRejectsLinkedArchiveBeforeMutatingChain(int linkedRoll, bool targetExists)
     {
         string dir = NewTempDir();
         try
@@ -332,7 +332,7 @@ public class FileLoggerProviderTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OrdinaryPath_AppendsAndRotatesExistingFile(bool relativePath)
+    public void OrdinaryPathAppendsAndRotatesExistingFile(bool relativePath)
     {
         // Keep relative paths below CWD without changing process-global current directory.
         string dir = relativePath ? "mssql-mcp-log-tests-" + Guid.NewGuid().ToString("N") : NewTempDir();

@@ -2,13 +2,13 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// PoC tests written by security-research poc-engineer-b (Phase 2) to verify or falsify
@@ -39,7 +39,7 @@ public class PocLeakTests2
     /// system DBs (database_id <= 4) from discovery.
     /// </summary>
     [Fact]
-    public void AHD1_SqlGuard_AcceptsThreePartName_CrossDbReadInRestricted()
+    public void AHD1SqlGuardAcceptsThreePartNameCrossDbReadInRestricted()
     {
         var guard = CreateGuard();
 
@@ -62,7 +62,7 @@ public class PocLeakTests2
     /// references but not cross-database references within the same instance.
     /// </summary>
     [Fact]
-    public void AHD1_Contrast_FourPartName_IsRejected()
+    public void AHD1ContrastFourPartNameIsRejected()
     {
         var guard = CreateGuard();
 
@@ -78,7 +78,7 @@ public class PocLeakTests2
     /// accepted — the parser normalizes brackets before counting Identifiers.
     /// </summary>
     [Fact]
-    public void AHD1_SqlGuard_AcceptsBracketedThreePartName()
+    public void AHD1SqlGuardAcceptsBracketedThreePartName()
     {
         var guard = CreateGuard();
 
@@ -100,7 +100,7 @@ public class PocLeakTests2
     /// to the transient branch, matching the non-transient SqlError path.
     /// </summary>
     [Fact]
-    public async Task AHD2_TransientSqlException_ObfuscatesPasswordInConnectionError()
+    public async Task AHD2TransientSqlExceptionObfuscatesPasswordInConnectionError()
     {
         // 4060 is in TransientErrorNumbers — routes to the ConnectionError branch.
         const string leakyMessage =
@@ -134,7 +134,7 @@ public class PocLeakTests2
     /// the transient branch, not a global invariant.
     /// </summary>
     [Fact]
-    public async Task AHD2_Contrast_NonTransientSqlException_Obfuscates()
+    public async Task AHD2ContrastNonTransientSqlExceptionObfuscates()
     {
         const string leakyMessage =
             "Login failed for user 'sa'. Server=localhost;User Id=sa;Password=Hunter2!;Encrypt=True;";
@@ -165,7 +165,7 @@ public class PocLeakTests2
     /// to the internal error path, matching the SqlError path.
     /// </summary>
     [Fact]
-    public async Task AHD3_GenericException_ObfuscatesPasswordInInternalError()
+    public async Task AHD3GenericExceptionObfuscatesPasswordInInternalError()
     {
         const string leakyMessage =
             "Unexpected state during connect. Config: Server=prod-db;User Id=sa;Password=Secret123;Encrypt=True;";

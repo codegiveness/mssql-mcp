@@ -2,14 +2,14 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
+using MssqlMcp.Core.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// PoC tests written by security-research poc-engineer-b to verify (or falsify) two candidate
@@ -30,7 +30,7 @@ public class PocLeakTests
     /// The message flows verbatim into CallToolResult.Content with NO PasswordObfuscator applied.
     /// </summary>
     [Fact]
-    public async Task A2_SqlErrorMessage_WithPasswordFragment_ObfuscatedInCallToolResult()
+    public async Task A2SqlErrorMessageWithPasswordFragmentObfuscatedInCallToolResult()
     {
         // Arrange — a fake SqlException with a message that mimics a leaked connection string.
         const string leakyMessage =
@@ -72,7 +72,7 @@ public class PocLeakTests
     /// exception messages, it just doesn't do it for the tool-response path.
     /// </summary>
     [Fact]
-    public async Task A2_ConnectionValidator_AndToolErrors_BothObfuscate()
+    public async Task A2ConnectionValidatorAndToolErrorsBothObfuscate()
     {
         const string leaky = "Server=localhost;User Id=sa;Password=Secret123;Encrypt=True;";
         string obfuscated = PasswordObfuscator.Obfuscate(leaky);
@@ -104,7 +104,7 @@ public class PocLeakTests
     /// (Compare: DatabaseTools.ListDatabasesSql hides database_id &lt;= 4 from list_databases.)
     /// </summary>
     [Fact]
-    public async Task A3_ValidateDatabaseAsync_AcceptsMaster_NoDenylist()
+    public async Task A3ValidateDatabaseAsyncAcceptsMasterNoDenylist()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // Simulate what sys.databases returns for master: state_desc=ONLINE, user_access_desc=MULTI_USER.
@@ -132,7 +132,7 @@ public class PocLeakTests
     [InlineData("tempdb")]
     [InlineData("model")]
     [InlineData("msdb")]
-    public async Task A3_ValidateDatabaseAsync_AcceptsAllSystemDbs(string systemDb)
+    public async Task A3ValidateDatabaseAsyncAcceptsAllSystemDbs(string systemDb)
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(
@@ -152,7 +152,7 @@ public class PocLeakTests
     /// enforce the same boundary on the per-tool `database:` parameter.
     /// </summary>
     [Fact]
-    public void A3_ListDatabasesSql_HidesSystemDbs_ButValidateDoesNot()
+    public void A3ListDatabasesSqlHidesSystemDbsButValidateDoesNot()
     {
         // Read the literal SQL string via reflection (it's a private const on DatabaseTools).
         System.Reflection.FieldInfo? field = typeof(DatabaseTools).GetField(

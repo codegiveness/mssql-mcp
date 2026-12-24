@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>Source-generated log messages that the logging tests write.</summary>
 internal static partial class TestLog

@@ -3,11 +3,11 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Integration tests for execute_sql against a real SQL Server.
@@ -46,8 +46,8 @@ public class ExecuteSqlIntegrationTests
         return Assert.IsType<TextContentBlock>(result.Content[0]).Text;
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExecuteSql_QueryStartingWithWith_ReturnsRows()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExecuteSqlQueryStartingWithWithReturnsRows()
     {
         CallToolResult result = await CreateRestrictedTools().ExecuteSql(
             "WITH n AS (SELECT 7 AS Id) SELECT Id FROM n", TestContext.Current.CancellationToken);
@@ -57,8 +57,8 @@ public class ExecuteSqlIntegrationTests
         Assert.Equal(7, Assert.Single(doc.RootElement.EnumerateArray()).GetProperty("Id").GetInt32());
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExecuteSql_ErrorAfterTheFirstResult_IsReported()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExecuteSqlErrorAfterTheFirstResultIsReported()
     {
         CallToolResult result = await CreateRestrictedTools().ExecuteSql(
             "SELECT 1 AS a; SELECT 1/0 AS b", TestContext.Current.CancellationToken);
@@ -68,14 +68,14 @@ public class ExecuteSqlIntegrationTests
         Assert.Equal("SQL8134", doc.RootElement.GetProperty("code").GetString());
     }
 
-    [Theory(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
+    [Theory(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
     [InlineData("SELECT 1 AS a", """[{"a":1}]""", null)]
     [InlineData("SELECT 1 AS a; SELECT 2 AS a", """[{"a":1}]""", "[more results] 1 ")]
     [InlineData("SELECT 1 AS a; SELECT 2 AS a; SELECT 3 AS a", """[{"a":1}]""", "[more results] 2 ")]
     [InlineData("SELECT 1 AS a WHERE 1 = 0; SELECT 2 AS a", "[]", "[more results] 1 ")]
     [InlineData("SELECT 1 AS a, 2 AS b, 3 AS a", """[{"a":3,"b":2}]""", "[repeated columns] a.")]
     [InlineData("SELECT 1, 2", """[{"":2}]""", "[repeated columns] (no name).")]
-    public async Task ExecuteSql_KeepsTheRows_AndSaysWhatIsLeftOut(string sql, string rows, string? notice)
+    public async Task ExecuteSqlKeepsTheRowsAndSaysWhatIsLeftOut(string sql, string rows, string? notice)
     {
         CallToolResult result = await CreateRestrictedTools().ExecuteSql(sql, TestContext.Current.CancellationToken);
 
@@ -92,8 +92,8 @@ public class ExecuteSqlIntegrationTests
         }
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExecuteSql_ErrorLine_IsTheLineOfTheSubmittedQuery()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExecuteSqlErrorLineIsTheLineOfTheSubmittedQuery()
     {
         CallToolResult result = await CreateRestrictedTools().ExecuteSql(
             "SELECT\n  no_such_column\nFROM sys.objects", TestContext.Current.CancellationToken);
@@ -103,8 +103,8 @@ public class ExecuteSqlIntegrationTests
         Assert.Equal(2, doc.RootElement.GetProperty("line").GetInt32());
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExecuteSql_SelectFromOwnedTable_ReturnsInsertedRow()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExecuteSqlSelectFromOwnedTableReturnsInsertedRow()
     {
         string tableName = $"mssql_mcp_execute_test_{Guid.NewGuid():N}";
         CancellationToken ct = TestContext.Current.CancellationToken;
@@ -136,8 +136,8 @@ public class ExecuteSqlIntegrationTests
         }
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task ExecuteSql_DropTableInRestricted_ReturnsGuardRejection_AndDoesNotExecute()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ExecuteSqlDropTableInRestrictedReturnsGuardRejectionAndDoesNotExecute()
     {
 
 
@@ -186,8 +186,8 @@ public class ExecuteSqlIntegrationTests
         return new SqlTools(executor, guard, Options.Create(options), NullLogger<SqlTools>.Instance);
     }
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task Unrestricted_CreateAndDropTable_RealDb_ReturnsStatusObjects()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task UnrestrictedCreateAndDropTableRealDbReturnsStatusObjects()
     {
 
 

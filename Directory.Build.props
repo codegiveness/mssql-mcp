@@ -21,11 +21,6 @@
     <!-- EnableGenerateDocumentationFile: the compiler cannot run IDE0005 without XML doc
          generation (dotnet/roslyn#41640); the CI `dotnet format` verification enforces IDE0005 instead. -->
     <NoWarn>$(NoWarn);EnableGenerateDocumentationFile</NoWarn>
-    <!-- CA1707: 590 hits — idiomatic xUnit test naming + namespace matches package name. Permanent suppression. -->
-    <!-- CA1863: CompositeFormat caching remains a tracked cleanup. -->
-    <!-- CA1861: Constant test argument arrays remain a tracked cleanup. -->
-    <!-- CA1859: Concrete test helper types remain a tracked cleanup. -->
-    <NoWarn>$(NoWarn);CA1707;CA1863;CA1861;CA1859</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- Framework-dependent/tool packages also copy native SNI unless its assets are excluded. -->

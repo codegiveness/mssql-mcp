@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace mssql_mcp.Core.Logging;
+namespace MssqlMcp.Core.Logging;
 
 /// <summary>
 /// Regex-based obfuscation of SQL Server connection-string passwords in log messages.

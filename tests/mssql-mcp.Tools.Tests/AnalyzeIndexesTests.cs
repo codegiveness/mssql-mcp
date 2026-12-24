@@ -2,12 +2,12 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the analyze_indexes tool (ADR-0016 Ops schema, ADR-0009 return shape).
@@ -64,7 +64,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_WorkloadWide_ReturnsMissingIndexes()
+    public async Task AnalyzeIndexesWorkloadWideReturnsMissingIndexes()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(MissingIndexRows(3), false));
@@ -82,7 +82,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_WorkloadWide_IncludesTop20AndImprovementMeasure()
+    public async Task AnalyzeIndexesWorkloadWideIncludesTop20AndImprovementMeasure()
     {
         List<string> capturedSqls = [];
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -99,7 +99,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_WithQuery_FiltersByPlanHandle()
+    public async Task AnalyzeIndexesWithQueryFiltersByPlanHandle()
     {
         List<string> capturedSqls = [];
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -119,7 +119,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_CrossDb_ValidatesAndUsesQuotedPrefix()
+    public async Task AnalyzeIndexesCrossDbValidatesAndUsesQuotedPrefix()
     {
         List<string> capturedSqls = [];
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -138,7 +138,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_SqlException_ReturnsSqlError()
+    public async Task AnalyzeIndexesSqlExceptionReturnsSqlError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -155,7 +155,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_CrossDb_NotFound_ReturnsConnectionError()
+    public async Task AnalyzeIndexesCrossDbNotFoundReturnsConnectionError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false)); // validation: 0 rows = not found
@@ -171,7 +171,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_LimitedToTop20()
+    public async Task AnalyzeIndexesLimitedToTop20()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(MissingIndexRows(25), false));
@@ -186,7 +186,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_EmptyDmv_ReturnsEmptyArray()
+    public async Task AnalyzeIndexesEmptyDmvReturnsEmptyArray()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));
@@ -202,7 +202,7 @@ public class AnalyzeIndexesTests
     }
 
     [Fact]
-    public async Task AnalyzeIndexes_ClientCancellation_Rethrows_NotTimeout()
+    public async Task AnalyzeIndexesClientCancellationRethrowsNotTimeout()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         using CancellationTokenSource cts = new();

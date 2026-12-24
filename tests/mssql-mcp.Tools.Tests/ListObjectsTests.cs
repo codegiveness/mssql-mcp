@@ -3,11 +3,11 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 using NSubstitute;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the list_objects tool — verifies defaults, type-enum mapping, limit clamping,
@@ -59,7 +59,7 @@ public class ListObjectsTests
     ];
 
     [Fact]
-    public async Task ListObjects_DefaultLimit_ReturnsObjects_NoTruncation()
+    public async Task ListObjectsDefaultLimitReturnsObjectsNoTruncation()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(5), false));
@@ -76,7 +76,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_LimitHit_PrependsTruncationNotice()
+    public async Task ListObjectsLimitHitPrependsTruncationNotice()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1000), false));
@@ -96,7 +96,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_TypeFilterTable_MapsToCharU()
+    public async Task ListObjectsTypeFilterTableMapsToCharU()
     {
         string? capturedSql = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -110,7 +110,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_TypeFilterView_MapsToCharV()
+    public async Task ListObjectsTypeFilterViewMapsToCharV()
     {
         string? capturedSql = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -124,7 +124,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_TypeFilterProcedure_MapsToCharsP_PC()
+    public async Task ListObjectsTypeFilterProcedureMapsToCharsPPC()
     {
         string? capturedSql = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -138,7 +138,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_TypeFilterFunction_MapsToCharsFnIfTfFsFt()
+    public async Task ListObjectsTypeFilterFunctionMapsToCharsFnIfTfFsFt()
     {
         string? capturedSql = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -152,7 +152,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_LimitClampedToMax5000()
+    public async Task ListObjectsLimitClampedToMax5000()
     {
         string? capturedSql = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -167,7 +167,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_LimitClampedToMin1()
+    public async Task ListObjectsLimitClampedToMin1()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
@@ -179,7 +179,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_DefaultLimit_Is1000()
+    public async Task ListObjectsDefaultLimitIs1000()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult(FakeObjects(1), false));
@@ -191,7 +191,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_ExcludesMsShippedObjects()
+    public async Task ListObjectsExcludesMsShippedObjects()
     {
         string? capturedSql = null;
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
@@ -205,7 +205,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_SchemaFilter_UsesSchemaIdFunction()
+    public async Task ListObjectsSchemaFilterUsesSchemaIdFunction()
     {
         string? capturedSql = null;
         IReadOnlyDictionary<string, object>? capturedParams = null;
@@ -222,7 +222,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_SpecifiedDb_UsesQuotedIdentifierInQuery()
+    public async Task ListObjectsSpecifiedDbUsesQuotedIdentifierInQuery()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         // First call: ValidateDatabase (queries sys.databases with @database param).
@@ -236,7 +236,7 @@ public class ListObjectsTests
     }
 
     [Fact]
-    public async Task ListObjects_InvalidDb_ReturnsError()
+    public async Task ListObjectsInvalidDbReturnsError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteQueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, object>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(new SqlQueryResult([], false));

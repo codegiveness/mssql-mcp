@@ -2,13 +2,13 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Guard;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Guard;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Unit tests for the explain_query tool (ADR-0016 explain_query schema, ADR-0010 error shapes).
@@ -61,7 +61,7 @@ public class ExplainQueryTests
     // ---------- Guard rejection (both modes) ----------
 
     [Fact]
-    public async Task ExplainQuery_GuardRejectsDropTable_ReturnsGuardRejection()
+    public async Task ExplainQueryGuardRejectsDropTableReturnsGuardRejection()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
 
@@ -79,7 +79,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_GuardValidatesInBothModes()
+    public async Task ExplainQueryGuardValidatesInBothModes()
     {
         // In Unrestricted mode, execute_sql SKIPS the Guard. explain_query MUST NOT — it
         // always calls ValidateStrict (ADR-0016). Use a fake IGuard to assert the call.
@@ -101,7 +101,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_PassesWrappedSqlToExecutor()
+    public async Task ExplainQueryPassesWrappedSqlToExecutor()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -121,7 +121,7 @@ public class ExplainQueryTests
     // ---------- Summary format ----------
 
     [Fact]
-    public async Task ExplainQuery_SummaryFormat_ExtractsCost()
+    public async Task ExplainQuerySummaryFormatExtractsCost()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -138,7 +138,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_SummaryFormat_ExtractsMissingIndexes()
+    public async Task ExplainQuerySummaryFormatExtractsMissingIndexes()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -163,7 +163,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_SummaryFormat_ExtractsWarnings()
+    public async Task ExplainQuerySummaryFormatExtractsWarnings()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -181,7 +181,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_SummaryFormat_ExtractsTopOperations()
+    public async Task ExplainQuerySummaryFormatExtractsTopOperations()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -215,7 +215,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_SummaryFormat_ReportsObjectOnlyForOperatorsThatAccessIt()
+    public async Task ExplainQuerySummaryFormatReportsObjectOnlyForOperatorsThatAccessIt()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -236,7 +236,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_SummaryFormat_RoundsCostsCorrectly()
+    public async Task ExplainQuerySummaryFormatRoundsCostsCorrectly()
     {
         // Before .NET 11, Math.Round(0.00025, 4) returned 0.0002 although the double is above the midpoint.
         string plan = CannedShowPlanXml.SimplePlan
@@ -255,7 +255,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_SummaryFormat_NoMissingIndexes_ReturnsEmptyArray()
+    public async Task ExplainQuerySummaryFormatNoMissingIndexesReturnsEmptyArray()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -276,7 +276,7 @@ public class ExplainQueryTests
     // ---------- XML format ----------
 
     [Fact]
-    public async Task ExplainQuery_XmlFormat_ReturnsRawXml()
+    public async Task ExplainQueryXmlFormatReturnsRawXml()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -296,7 +296,7 @@ public class ExplainQueryTests
     // ---------- Default format ----------
 
     [Fact]
-    public async Task ExplainQuery_DefaultFormat_IsSummary()
+    public async Task ExplainQueryDefaultFormatIsSummary()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -317,7 +317,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_UnknownFormatFallsBackToSummary()
+    public async Task ExplainQueryUnknownFormatFallsBackToSummary()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -336,7 +336,7 @@ public class ExplainQueryTests
     // ---------- Error paths ----------
 
     [Fact]
-    public async Task ExplainQuery_SqlException_ReturnsSqlError()
+    public async Task ExplainQuerySqlExceptionReturnsSqlError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -355,7 +355,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_Timeout_ReturnsTimeoutError()
+    public async Task ExplainQueryTimeoutReturnsTimeoutError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -372,7 +372,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_ClientCancellation_Rethrows_NotTimeout()
+    public async Task ExplainQueryClientCancellationRethrowsNotTimeout()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         using CancellationTokenSource cts = new();
@@ -386,7 +386,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_UnexpectedException_ReturnsInternalError()
+    public async Task ExplainQueryUnexpectedExceptionReturnsInternalError()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
@@ -403,7 +403,7 @@ public class ExplainQueryTests
     }
 
     [Fact]
-    public async Task ExplainQuery_EmptyInput_ReturnsGuardRejection()
+    public async Task ExplainQueryEmptyInputReturnsGuardRejection()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         PlanTools tools = CreateTools(executor, RestrictedOptions());
@@ -418,7 +418,7 @@ public class ExplainQueryTests
         await executor.DidNotReceive().ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
     [Fact]
-    public async Task ExplainQuery_OversizedRawPlan_ReturnsStructuredRefusal()
+    public async Task ExplainQueryOversizedRawPlanReturnsStructuredRefusal()
     {
         ISqlExecutor executor = Substitute.For<ISqlExecutor>();
         executor.ExecuteShowPlanXmlAsync(Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())

@@ -2,10 +2,10 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Logging;
-using mssql_mcp.Tools;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Logging;
+using MssqlMcp.Tools;
 
 // Pre-Parse dispatch: --version / --help / -h handled before any DB or env access (ADR-0031).
 // Help takes precedence over version; everything else falls through to RunServer.

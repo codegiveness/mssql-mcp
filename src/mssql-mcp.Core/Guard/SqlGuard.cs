@@ -2,10 +2,10 @@ using System.Collections.Frozen;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
-using mssql_mcp.Core.Configuration;
-using mssql_mcp.Core.Logging;
+using MssqlMcp.Core.Configuration;
+using MssqlMcp.Core.Logging;
 
-namespace mssql_mcp.Core.Guard;
+namespace MssqlMcp.Core.Guard;
 
 /// <summary>
 /// Restricted-mode Guard. Parses SQL with ScriptDom's <see cref="TSql160Parser"/> and walks the AST

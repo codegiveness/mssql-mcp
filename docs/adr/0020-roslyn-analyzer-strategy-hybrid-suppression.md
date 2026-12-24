@@ -24,6 +24,17 @@ Adopt a **hybrid** strategy: (1) enable `<AnalysisLevel>latest-recommended</Anal
 - StyleCop and Roslynator analyzer packs are deferred to post-1.0 (P1, not P0) — this ADR scopes only the built-in .NET analyzers.
 - `<PublishRepositoryUrl>` and `<EmbedUntrackedSources>` (also in `Directory.Build.props`) feed the Source Link determinism pipeline (#17, #18).
 
+## 2026-12-24 amendment
+
+All six suppressions are removed and their causes are fixed, so CA1707 is no longer a permanent exception:
+
+- CA1707: the namespaces are `MssqlMcp.*` and test names have no underscores. The class with the public MCP parameter `order_by` is internal, because the rule applies to public C# names only. Assembly names, package names and MCP names did not change.
+- CA1848 and CA1873: log messages are source-generated.
+- CA1863: the SQL templates are `CompositeFormat` instances.
+- CA1859 and CA1861: private methods use concrete types, and constant arrays are static fields.
+
+The format check runs with `--severity info`, so information messages fail CI too.
+
 ## Status
 
 Accepted (2026-07-21). New (supersedes nothing; refines the analyzer strategy implied by ADR-0014 §"Workflows").

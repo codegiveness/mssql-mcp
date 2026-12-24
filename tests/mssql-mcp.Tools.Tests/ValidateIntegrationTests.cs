@@ -1,7 +1,7 @@
-using mssql_mcp.Core;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core;
+using MssqlMcp.Core.Configuration;
 
-namespace mssql_mcp.Tools.Tests;
+namespace MssqlMcp.Tools.Tests;
 
 /// <summary>
 /// Integration tests for the --validate flag against a real SQL Server.
@@ -25,8 +25,8 @@ public class ValidateIntegrationTests
         RetryIntervalMax = 10,
     };
 
-    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(mssql_mcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(mssql_mcp.Tests.IntegrationEnvironment))]
-    public async Task Validate_ValidConnection_ExitsZero()
+    [Fact(Skip = "Requires INTEGRATION=true and MSSQL_CONNECTION_STRING.", SkipUnless = nameof(MssqlMcp.Tests.IntegrationEnvironment.Enabled), SkipType = typeof(MssqlMcp.Tests.IntegrationEnvironment))]
+    public async Task ValidateValidConnectionExitsZero()
     {
 
 
@@ -38,7 +38,7 @@ public class ValidateIntegrationTests
 
     // Does NOT require a real DB — bad host always fails at OpenAsync. Runs in CI.
     [Fact]
-    public async Task Validate_InvalidConnection_ReturnsFalseWithObfuscatedPassword()
+    public async Task ValidateInvalidConnectionReturnsFalseWithObfuscatedPassword()
     {
         // Bad host: never resolves, fails at OpenAsync.
         MssqlMcpOptions options = new()

@@ -1,9 +1,9 @@
 using System.Collections;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
-using mssql_mcp.Core.Configuration;
+using MssqlMcp.Core.Configuration;
 
-namespace mssql_mcp.Core.Tests;
+namespace MssqlMcp.Core.Tests;
 
 /// <summary>
 /// Tests for SqlExecutor's retry configuration (ADR-0004) and MssqlMcpOptions retry
@@ -12,7 +12,7 @@ namespace mssql_mcp.Core.Tests;
 /// </summary>
 public class RetryLogicTests
 {
-    private static IDictionary Env(params (string key, string value)[] pairs)
+    private static Hashtable Env(params (string key, string value)[] pairs)
     {
         var dict = new Hashtable(StringComparer.OrdinalIgnoreCase);
         foreach ((string key, string value) in pairs)
@@ -25,7 +25,7 @@ public class RetryLogicTests
     // --- SqlRetryLogicOption configuration (BuildRetryOption) ---
 
     [Fact]
-    public void RetryLogic_Defaults_RetryCountIs3_NumberOfTriesIs4()
+    public void RetryLogicDefaultsRetryCountIs3NumberOfTriesIs4()
     {
         SqlRetryLogicOption opt = SqlExecutor.BuildRetryOption(
             retryCount: MssqlMcpOptions.DefaultRetryCount,
@@ -40,7 +40,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void RetryLogic_CustomValues_ConfiguredCorrectly()
+    public void RetryLogicCustomValuesConfiguredCorrectly()
     {
         SqlRetryLogicOption opt = SqlExecutor.BuildRetryOption(
             retryCount: 5, retryIntervalMin: 3, retryIntervalMax: 15);
@@ -52,7 +52,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void RetryLogic_RetryCountZero_NumberOfTriesIsOne()
+    public void RetryLogicRetryCountZeroNumberOfTriesIsOne()
     {
         // RetryCount=0 means a single attempt, no retries.
         SqlRetryLogicOption opt = SqlExecutor.BuildRetryOption(
@@ -65,7 +65,7 @@ public class RetryLogicTests
     [InlineData(0, 2, 10)]   // RetryCount=0 → NumberOfTries=1 (boundary: no retries)
     [InlineData(1, 2, 10)]   // RetryCount=1 → NumberOfTries=2
     [InlineData(59, 2, 10)]  // RetryCount=59 → NumberOfTries=60 (Microsoft's max)
-    public void RetryLogic_BoundaryRetryCount_AcceptedByOption(int retryCount, int minSec, int maxSec)
+    public void RetryLogicBoundaryRetryCountAcceptedByOption(int retryCount, int minSec, int maxSec)
     {
         SqlRetryLogicOption opt = SqlExecutor.BuildRetryOption(retryCount, minSec, maxSec);
         Assert.Equal(retryCount + 1, opt.NumberOfTries);
@@ -74,7 +74,7 @@ public class RetryLogicTests
     // --- BuildRetryProvider ---
 
     [Fact]
-    public void RetryLogic_Provider_ExponentialBackoff_HasTransientPredicate()
+    public void RetryLogicProviderExponentialBackoffHasTransientPredicate()
     {
         SqlRetryLogicBaseProvider provider = SqlExecutor.BuildRetryProvider(
             retryCount: 3, retryIntervalMin: 2, retryIntervalMax: 10,
@@ -88,7 +88,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void RetryLogic_RetryCountZero_ReturnsNoneRetryProvider()
+    public void RetryLogicRetryCountZeroReturnsNoneRetryProvider()
     {
         SqlRetryLogicBaseProvider provider = SqlExecutor.BuildRetryProvider(
             retryCount: 0, retryIntervalMin: 0, retryIntervalMax: 1,
@@ -101,7 +101,7 @@ public class RetryLogicTests
     // --- MssqlMcpOptions env-var validation (ADR-0015 fail-fast) ---
 
     [Fact]
-    public void Options_InvalidRetryCountNegative_Throws()
+    public void OptionsInvalidRetryCountNegativeThrows()
     {
         var env = Env(("MSSQL_RETRY_COUNT", "-1"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -111,7 +111,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void Options_InvalidRetryCountNonNumeric_Throws()
+    public void OptionsInvalidRetryCountNonNumericThrows()
     {
         var env = Env(("MSSQL_RETRY_COUNT", "abc"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -121,7 +121,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void Options_InvalidRetryCountTooLarge_Throws()
+    public void OptionsInvalidRetryCountTooLargeThrows()
     {
         // RetryCount=60 would produce NumberOfTries=61, which Microsoft.Data.SqlClient rejects (>60).
         var env = Env(("MSSQL_RETRY_COUNT", "60"));
@@ -132,7 +132,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void Options_InvalidRetryIntervalNonNumeric_Throws()
+    public void OptionsInvalidRetryIntervalNonNumericThrows()
     {
         var env = Env(("MSSQL_RETRY_INTERVAL", "abc"));
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -142,7 +142,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void Options_RetryIntervalMinEqualsMax_Throws()
+    public void OptionsRetryIntervalMinEqualsMaxThrows()
     {
         // SqlRetryLogicOption allows Min==Max, but ADR-0015 requires strict less-than
         // for an unambiguous backoff range.
@@ -154,7 +154,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void Options_RetryIntervalMinGreaterThanMax_Throws()
+    public void OptionsRetryIntervalMinGreaterThanMaxThrows()
     {
         var env = Env(("MSSQL_RETRY_INTERVAL", "20")); // min=20 > max=10 default
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -164,7 +164,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void Options_RetryIntervalMinTooLarge_Throws()
+    public void OptionsRetryIntervalMinTooLargeThrows()
     {
         // Microsoft.Data.SqlClient caps MaxTimeInterval at 120s — enforce at startup.
         var env = Env(("MSSQL_RETRY_INTERVAL", "200"));
@@ -175,7 +175,7 @@ public class RetryLogicTests
     }
 
     [Fact]
-    public void Options_RetryCountAtUpperBound_Accepted()
+    public void OptionsRetryCountAtUpperBoundAccepted()
     {
         // RetryCount=59 → NumberOfTries=60 (Microsoft's max).
         var env = Env(("MSSQL_RETRY_COUNT", "59"));
